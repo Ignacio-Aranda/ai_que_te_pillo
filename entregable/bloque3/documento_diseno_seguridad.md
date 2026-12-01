@@ -1,7 +1,7 @@
 # Documento de diseño de seguridad
 
 **AI que te pillo** · Grupo L · Seguridad en Entornos Móviles, curso 2026/27 · Bloque III
-Iniciado en P3.1 (10 de noviembre de 2026) · apartado 3 completado en P3.2 (18 de noviembre de 2026)
+Iniciado en P3.1 (10 de noviembre de 2026) · apartado 3 completado en P3.2 (18 de noviembre de 2026) · apartados 4 y 5 cerrados en P3.3 (1 de diciembre de 2026)
 
 Este documento describe cómo protege la aplicación los datos que maneja y qué ha decidido no proteger. Parte del [documento de alcance del Bloque II](../v1/documento_alcance.md) y se completa a lo largo del Bloque III: el apartado 2 corresponde a P3.1, el 3 a P3.2 y el 4 a P3.3.
 
@@ -68,7 +68,7 @@ Mientras la sesión está bloqueada no se compone ninguna pantalla de la aplicac
 
 La línea que registraba la respuesta de acceso completa, con el token, solo indica ahora que el acceso ha sido correcto. El interceptor de registro de OkHttp en nivel `BODY` se sustituye por uno propio que escribe el verbo HTTP, el nombre de la operación de la API y el código de respuesta, por ejemplo `GET grupos -> 200`. El nivel `BASIC` del interceptor estándar no es suficiente, porque imprime la URL completa y en la ruta viajan el código de invitación de un grupo (`api/invitaciones/{codigo}`) y los nombres de usuario de los miembros (`api/usuarios/{usuario}/selfie`).
 
-Con ello dejan de aparecer en logcat la contraseña, el token, la cabecera `Authorization`, los selfies y fotos en base64, el contenido de misiones y grupos, los códigos de invitación y los nombres de usuario. Los fallos de las operaciones criptográficas, de la descarga de selfies, del guardado de fotos y, desde P3.2, de las llamadas de red registran el tipo y el mensaje de la excepción, que no contienen datos del usuario.
+Con ello dejan de aparecer en logcat la contraseña, el token, la cabecera `Authorization`, los selfies y fotos en base64, el contenido de misiones y grupos, los códigos de invitación y los nombres de usuario. Los fallos de las operaciones criptográficas, de la descarga de selfies, del guardado de fotos y, desde P3.2, de las llamadas de red registran el tipo y el mensaje de la excepción, que no contienen datos del usuario. Desde P3.3, todos esos registros solo se escriben en la variante de depuración (apartado 4.4).
 
 ### 2.6 Qué queda fuera
 
@@ -81,9 +81,9 @@ Con ello dejan de aparecer en logcat la contraseña, el token, la cabecera `Auth
 | Fotos cifradas con el terminal desbloqueado | Quien ejecute código como la aplicación puede pedir al almacén que las descifre. En la variante depurable, basta adb con `run-as` | Ver apartado 5 |
 | Fotos en Android 8 | La clave de las fotos no tiene ninguna condición de uso | La condición de terminal desbloqueado no existe antes de Android 9 |
 | Reversión de `sesion.xml` | Una copia anterior del fichero, del mismo terminal, se descifra sin error | GCM detecta la modificación, no la reversión. Solo devuelve una sesión que el usuario ya tuvo |
-| Copia de seguridad | `allowBackup="true"` con reglas vacías: la copia incluye la base de datos en claro y `sesion.xml` cifrado. La caché, donde están las fotos, no se copia. La clave no sale del almacén, así que `sesion.xml` no se puede descifrar al restaurarlo en otro terminal | Se trata en P3.3 |
+| Copia de seguridad | Cerrada en P3.3: `allowBackup="false"` y reglas que excluyen las preferencias y la base de datos en la nube y en la transferencia entre terminales (apartado 4.4) | — |
 | Estructura de `sesion.xml` y de `cache/fotos` | Se ve que existe una sesión guardada, cuántas fotos hay, de qué misiones y de qué usuarios, y su tamaño aproximado | El cifrado protege el contenido, no los nombres ni la existencia de los ficheros |
-| Registros de red | Verbo, operación y código de cada llamada, o el tipo y el mensaje de la excepción si falla | Permiten saber qué hace el usuario y cuándo, pero no con qué datos. El registro no depende todavía del tipo de compilación (P3.3) |
+| Registros de red | Verbo, operación y código de cada llamada, o el tipo y el mensaje de la excepción si falla | Permiten saber qué hace el usuario y cuándo, pero no con qué datos. Desde P3.3 solo se escriben en la variante de depuración |
 
 ### 2.7 Antes y después de P3.1
 
@@ -107,20 +107,20 @@ La política de red está declarada en `res/xml/network_security_config.xml` y r
 | Elemento | Variante de publicación | Variante de depuración |
 |---|---|---|
 | Tráfico en claro | Prohibido para cualquier destino (`cleartextTrafficPermitted="false"`) | Igual |
-| Anclas de confianza | Solo las autoridades del sistema | Las del sistema, la autoridad del laboratorio y el almacén del usuario, en el bloque `debug-overrides` |
-| Anclaje del backend (`10.0.2.2`) | Resumen SHA-256 de la clave pública del certificado en uso y del de reserva, con caducidad el 30 de junio de 2027 | El mismo, que se comprueba también para las cadenas firmadas por la autoridad del laboratorio. Las que terminan en el almacén del usuario quedan exentas |
+| Anclas de confianza | Las autoridades del sistema; para el dominio del backend, además, la autoridad del laboratorio | Las mismas y, en el bloque `debug-overrides`, el almacén del usuario |
+| Anclaje del backend (`10.0.2.2`) | Resumen SHA-256 de la clave pública del certificado en uso y del de reserva, con caducidad el 30 de junio de 2027 | El mismo. Las cadenas que terminan en el almacén del usuario quedan exentas |
 
-Las excepciones de desarrollo están separadas en dos niveles. El sistema solo aplica el bloque `debug-overrides` cuando la aplicación es depurable. Además, la configuración que contiene ese bloque y el certificado de la autoridad del laboratorio están en el conjunto de fuentes `src/debug`, que sustituye al fichero de `src/main` solo en las compilaciones de depuración: la variante de publicación no lleva ni el bloque ni el certificado. Se ha comprobado sobre los dos APK con `aapt2 dump`. El coste es que la parte común de la configuración está escrita dos veces y cada cambio debe llevarse a los dos ficheros, como indican sus comentarios.
+La autoridad del laboratorio, que firma el certificado del backend, es un ancla del dominio del backend también en la variante de publicación. Es una excepción deliberada: el artefacto que se entrega para la auditoría es el de publicación, y tiene que poder conectar con el backend del laboratorio, que no tiene un certificado de una autoridad pública. Queda limitada a ese dominio, y el anclaje se sigue aplicando a sus cadenas, porque fuera de `debug-overrides` las anclas no lo desactivan. En producción esa línea desaparecería y el backend presentaría un certificado de una autoridad pública.
 
-Las dos excepciones de depuración se comportan de forma distinta frente al anclaje. Las anclas de `debug-overrides` desactivan por omisión el anclaje para las cadenas que terminan en ellas. Para la autoridad del laboratorio se anula ese efecto (`overridePins="false"`), de modo que un cambio de clave en el backend que no se haya llevado al anclaje se detecta durante el desarrollo y no después de publicar. El almacén del usuario conserva el comportamiento por omisión, para que quien desarrolla pueda inspeccionar su propio tráfico con un proxy de intercepción.
+La única excepción de desarrollo es el almacén del usuario, que permite inspeccionar el tráfico propio con un proxy de intercepción. Está en el bloque `debug-overrides`, que el sistema solo aplica cuando la aplicación es depurable, y en un fichero del conjunto de fuentes `src/debug`, que sustituye al de `src/main` solo en las compilaciones de depuración: la variante de publicación no lo lleva, como se ha comprobado sobre el artefacto con `aapt2 dump`. En ese bloque las anclas desactivan por omisión el anclaje para las cadenas que terminan en ellas, que es lo que permite interceptar en depuración. El coste de separar los ficheros es que la parte común de la configuración está escrita dos veces y cada cambio debe llevarse a los dos, como indican sus comentarios.
 
 El backend sirve por TLS 1.2 o superior en el puerto 8443. El guion `backend/generar_certificado.sh` crea una autoridad de laboratorio y dos certificados de servidor firmados por ella, el que se sirve y el de reserva, válidos para `10.0.2.2`, `127.0.0.1`, `localhost` y `api.local`. Las claves privadas no están en el repositorio y se distribuyen entre los miembros del grupo por fuera de él, igual que la clave del proveedor de IA. Para la auditoría del Bloque IV se entregan con el artefacto, junto al backend, porque sin ellas no se puede arrancar un servidor que la aplicación acepte. El guion conserva las claves existentes y solo vuelve a emitir los certificados, de modo que puede ejecutarse de nuevo (por ejemplo, para añadir la IP de un dispositivo físico) sin cambiar los resúmenes anclados. Una clave nueva solo se crea retirando antes su fichero, como parte del procedimiento de rotación.
 
-Los fallos de conexión se registran en logcat con el tipo y el mensaje de la excepción, por ejemplo `POST login -> SSLHandshakeException: Pin verification failed`. La pantalla muestra en todos los casos el mismo mensaje genérico, de modo que el registro es la única forma de distinguir un rechazo del anclaje de un fallo de red.
+En la variante de depuración, los fallos de conexión se registran en logcat con el tipo y el mensaje de la excepción, por ejemplo `POST login -> SSLHandshakeException: Pin verification failed`. La pantalla muestra en todos los casos el mismo mensaje genérico. La variante de publicación no escribe registros (apartado 4.4).
 
 ### 3.2 Comprobación
 
-Se ha comprobado en el emulador, con mitmproxy como proxy de intercepción y su autoridad instalada en el almacén del usuario. El proyecto no define una firma para la variante de publicación; para instalarla en la prueba se firmó con la clave de depuración del SDK mediante `apksigner`.
+Se ha comprobado en el emulador, con mitmproxy como proxy de intercepción y su autoridad instalada en el almacén del usuario. Las filas de la variante de publicación corresponden al artefacto definitivo, firmado con la clave del grupo y reducido. Las de depuración se obtuvieron en P3.2, cuando la autoridad del laboratorio estaba en `debug-overrides` con `overridePins="false"`; su efecto sobre el anclaje es el mismo que el de la configuración actual.
 
 | Variante y situación | Resultado |
 |---|---|
@@ -128,8 +128,8 @@ Se ha comprobado en el emulador, con mitmproxy como proxy de intercepción y su 
 | Depuración, con proxy | El proxy lee el tráfico: es la excepción de depuración del almacén del usuario |
 | Depuración, backend con el certificado de reserva | Funciona: la clave de reserva está anclada |
 | Depuración, backend con otro certificado firmado por la autoridad del laboratorio | `Pin verification failed`: el anclaje se sigue aplicando a la autoridad del laboratorio |
-| Publicación, con proxy | `Trust anchor for certification path not found`: la aplicación rechaza el certificado del proxy y este no recibe ninguna petición |
-| Publicación, sin proxy | El mismo error, porque la variante de publicación no confía en la autoridad del laboratorio. Solo puede conectar con un backend cuyo certificado emita una autoridad del sistema y cuya clave esté anclada |
+| Publicación, sin proxy | Acceso, grupos, clasificación, misiones y envío de una foto funcionan por HTTPS |
+| Publicación, con proxy | El acceso falla y el proxy registra que el cliente no confía en su certificado (`Client TLS handshake failed`); no recibe ninguna petición |
 
 En la variante de publicación, lo que detiene al proxy es que su autoridad no está entre las anclas. El anclaje es la segunda barrera, frente a un certificado que sí emita una autoridad de confianza, y su efecto es el de la cuarta fila.
 
@@ -150,23 +150,115 @@ El grupo aplicaría anclaje de certificados en la versión de producción. Por e
 2. **Quién avisa a quién.** En T−45 el responsable del backend abre una incidencia en el repositorio del grupo con el resumen de la clave C, y el responsable de la publicación la cierra indicando el número de versión que la incluye. En T−1 el responsable del backend anuncia el cambio en la misma incidencia, y el de la publicación confirma en ella que se ha alcanzado el umbral. Sin esa confirmación no se cambia la clave.
 3. **Usuarios que no actualizan.** En el paso a B no pierden el servicio, porque su versión ya ancla B. Lo que pierden es la reserva: si B tuviera que cambiar antes de que actualicen, el siguiente cambio les haría fallar con `Pin verification failed`, y solo verían el mensaje genérico de conexión. Serían alrededor del 5 % de los usuarios activos en T, según la estimación anterior. Recuperan el servicio al actualizar o cuando caduque su anclaje.
 4. **Detección.** El backend tendría que registrar por hora los accesos correctos y los saludos TLS que el cliente aborta; hoy no registra lo segundo. Si en la hora siguiente a T los accesos caen más de un 20 % respecto a la misma hora de la semana anterior, o los saludos abortados superan el 1 % de las conexiones, el despliegue se da por erróneo (por ejemplo, un certificado emitido con una clave no anclada) y se vuelve a la clave anterior, que se conserva durante 7 días, en menos de 15 minutos.
-5. **Caducidad sin intervención.** Una vez alcanzada la fecha declarada, el sistema deja de aplicar el anclaje y la conexión se valida solo contra las anclas de confianza: las del sistema en la variante de publicación, y además la autoridad del laboratorio y el almacén del usuario en la de depuración. La aplicación no deja de funcionar, pero pierde el anclaje sin que nadie lo advierta.
+5. **Caducidad sin intervención.** Una vez alcanzada la fecha declarada, el sistema deja de aplicar el anclaje y la conexión se valida solo contra las anclas de confianza: las del sistema y la autoridad del laboratorio en la variante de publicación, y además el almacén del usuario en la de depuración. La aplicación no deja de funcionar, pero pierde el anclaje sin que nadie lo advierta.
 
 ### 3.5 Lo que el canal no protege
 
 | Qué | Por qué |
 |---|---|
 | Frente a quien controla el dispositivo | Puede descompilar la aplicación, retirar el anclaje, añadir su propia autoridad y volver a firmarla, o instrumentar el proceso para que acepte cualquier certificado. También puede leer los datos en memoria antes de cifrarlos. El anclaje solo encarece ese análisis |
-| La variante de depuración | Confía en el almacén del usuario, de modo que quien instale una autoridad en el terminal lee todo el tráfico. Es la variante que se instala con `adb` y la que se entrega para la auditoría del Bloque IV (apartado 5) |
+| La variante de depuración | Confía en el almacén del usuario, de modo que quien instale una autoridad en el terminal lee todo el tráfico. No es la que se entrega: la auditoría recibe la de publicación |
 | La autorización del servidor | El canal cifrado llega a un servidor que acepta un token predecible (base64 de `usuario:segundo de emisión`), sin caducidad ni revocación; que no limita los intentos de acceso ni los de los códigos de invitación; y que entrega la misión de otro usuario a quien pida su id. Nada de eso cambia con TLS: se aborda en el Bloque IV |
 | Los datos en el servidor | Contraseñas, selfies y grupos están en claro en la memoria del backend. TLS protege el trayecto, no el destino |
 | El tramo hacia el proveedor de IA | El backend reenvía las fotos y los selfies a OpenRouter por su propia conexión TLS, fuera de esta configuración. Es un tercero que recibe datos biométricos |
 | Los metadatos | Quien observa la red ve la dirección y el puerto del backend, la versión de TLS, los instantes y el tamaño de cada conexión. El envío de una foto, de cientos de kilobytes, se distingue del resto de llamadas. Con un nombre de dominio se añadirían la consulta DNS y el nombre del servidor (SNI) |
-| El certificado del laboratorio | La autoridad que firma el certificado del backend es del laboratorio, de modo que la variante de publicación no puede conectar con él. En producción harían falta un dominio, un certificado de una autoridad pública y el anclaje de sus claves |
+| La autoridad del laboratorio | Es un ancla del dominio del backend en el artefacto publicado (apartado 3.1). Quien tenga su clave privada puede emitir certificados que la aplicación acepta como de confianza; el anclaje los rechaza mientras su clave no sea una de las ancladas, y deja de hacerlo cuando el anclaje caduca. En producción harían falta un dominio, un certificado de una autoridad pública y el anclaje de sus claves |
 
 ## 4. Superficie y endurecimiento
 
-Se completa en P3.3. Partirá del inventario de superficie del documento de alcance: la actividad principal exportada, los enlaces `aiquetepillo://mision/{id}` y `aiquetepillo://unirse/{codigo}`, las actividades que exportan las bibliotecas de Compose en la variante de depuración, la copia de seguridad (`allowBackup="true"` con reglas vacías), el permiso de cámara y el nivel de registro, que todavía no depende del tipo de compilación. La ventana ya está protegida con `FLAG_SECURE`.
+Todo este apartado se ha comprobado sobre el artefacto de publicación (`app-release.apk`), firmado con la clave del grupo y reducido, y no sobre el proyecto: es lo único que tendrá delante quien audite.
+
+### 4.1 Firma y custodia de la clave
+
+El artefacto se firma con una clave RSA de 2048 bits del grupo (`CN=AI que te pillo, OU=Grupo L`, válida diez años), no con la de depuración. El resumen SHA-256 de su certificado es `ea03064647ffabf68d45acbf65d95b73634ca1c87ac60b18a7c719762f7c7ecb`. El almacén (`claves-grupo.jks`) y su contraseña (`claves.properties`) están en la raíz del proyecto y excluidos de git; se ha comprobado que ninguno aparece en el estado ni en el histórico del repositorio. Sin `claves.properties`, la variante de publicación se construye igualmente, pero sin firmar, de modo que un clon recién hecho compila.
+
+| Pregunta | Respuesta |
+|---|---|
+| Quién guarda el almacén y dónde | Jorge Varea Durán, en su equipo, fuera del repositorio. Se entrega una copia cifrada a un segundo miembro del grupo |
+| Qué pasa si esa persona no está el día de la entrega | El segundo miembro firma con su copia; la contraseña está en el gestor de contraseñas compartido del grupo |
+| Dónde está la contraseña | En `claves.properties` del custodio y en el gestor de contraseñas compartido. No está en el repositorio ni en el chat del grupo |
+
+Perder el almacén impediría publicar actualizaciones con la misma firma: Android no instala una versión firmada con otra clave encima de la existente.
+
+### 4.2 Manifiesto del artefacto
+
+El manifiesto fusionado declara seis permisos, de los que el proyecto escribe dos, y cinco componentes, de los que escribe uno. El origen de cada elemento ajeno se ha localizado en el informe de fusión:
+
+| Elemento | Origen | Exposición y justificación |
+|---|---|---|
+| `INTERNET` | Proyecto | Comunicación con el backend |
+| `CAMERA` | Proyecto | Selfie de registro y foto de cada misión con CameraX; se pide en tiempo de ejecución y la aplicación funciona si se deniega |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | `androidx.biometric` 1.1.0 | Desbloqueo de la sesión con la huella (P3.1); el segundo solo se usa en Android 9 y anteriores |
+| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` 1.18.0 | Permiso propio con el nombre del paquete, declarado y usado para proteger los receptores registrados en ejecución |
+| `MainActivity` | Proyecto | Exportada: la abren el lanzador y los enlaces profundos |
+| `ProfileInstallReceiver` | `androidx.profileinstaller` 1.4.0 | Exportado, protegido por `android.permission.DUMP`, que solo tienen el sistema y `adb shell` |
+| `InitializationProvider` | `androidx.emoji2` 1.4.0 (`startup`) | No exportado |
+| `MultiInstanceInvalidationService` | `androidx.room` 2.8.5 | No exportado |
+| `MetadataHolderService` | `androidx.camera` 1.4.2 | No exportado |
+
+El artefacto no declara `android:debuggable`, declara `allowBackup="false"` y lleva la configuración de red del apartado 3. Las dos actividades que exportaban las bibliotecas de Compose en depuración no están en la variante de publicación.
+
+### 4.3 Entradas desde fuera
+
+Los dos enlaces profundos, `aiquetepillo://mision/{id}` y `aiquetepillo://unirse/{codigo}`, se han probado sobre el artefacto con valores que nadie escribiría: identificadores inexistentes, negativos, no numéricos (`../../etc/passwd`), que no caben en un entero, y códigos con comillas y de 67 caracteres. Ninguna llamada cierra la aplicación. El tipo entero de la ruta descarta lo que no es un número antes de llegar al código; los números fuera de rango llegan a la pantalla de la misión, que muestra el valor recibido en el título y un error genérico que no distingue entre inexistente y ajeno. El código de invitación se muestra tal cual en un campo de texto, se busca en el servidor y, si no existe, se informa de ello; unirse exige siempre pulsar «UNIRSE».
+
+Con la aplicación cerrada, cualquier enlace abre primero la pantalla de desbloqueo con la huella. Con la sesión ya desbloqueada, en cambio, el enlace abre la pantalla sin volver a pedirla, porque la sesión es una por proceso (apartado 2) y sigue abierta mientras el proceso vive (apartado 5).
+
+Ningún componente reenvía Intents recibidos ni usa `PendingIntent`. La única salida es la invitación, que el usuario comparte con el selector del sistema (`ACTION_SEND` con el código y el enlace como texto).
+
+### 4.4 Las cinco fugas
+
+| Fuga | Medida y comprobación |
+|---|---|
+| Pantalla | `FLAG_SECURE` en toda la ventana: la vista de recientes no guarda miniatura y no se admiten capturas. Se aplica a toda la ventana, y no a pantallas concretas, porque casi todas muestran fotografías del rostro de los jugadores (cabecera, miembros, clasificación, misiones) o el contenido de las misiones. El coste es que el usuario tampoco puede hacer capturas. No protege de una foto hecha con otro teléfono ni de un servicio de accesibilidad |
+| Registros | En la variante de publicación no hay registros: toda la aplicación escribe a través de un objeto que solo llama a `Log` en depuración, y el interceptor de red solo se añade en depuración. Comprobado con logcat sobre el artefacto: ninguna línea de la aplicación durante el acceso, la carga de misiones y grupos y el envío de una foto. La única excepción es la medida de resiliencia (apartado 4.7) |
+| Copias de seguridad | `allowBackup="false"` cierra la copia en la nube; las reglas de `data_extraction_rules.xml` (Android 12 y posteriores) excluyen las preferencias y la base de datos tanto en `cloud-backup` como en `device-transfer`, porque en algunos terminales la bandera no cierra la transferencia directa; `backup_rules.xml` hace lo mismo para Android 11 y anteriores. Las fotos están en la caché, que no se copia. Declarado y verificado en el manifiesto y los recursos del artefacto; no verificado mediante una restauración real |
+| Portapapeles | No aplica: la búsqueda de `Clipboard`, `setPrimaryClip` y `SelectionContainer` no devuelve nada, con las apariciones de `Composable` como control positivo. La aplicación no escribe en el portapapeles y ningún texto es seleccionable |
+| Notificaciones | No aplica: la aplicación no emite notificaciones ni declara `POST_NOTIFICATIONS` |
+
+### 4.5 Reducción y ofuscación
+
+La variante de publicación se construye con R8 (`isMinifyEnabled` e `isShrinkResources`; con AGP 9.2.1 el bloque `optimization` exige una opción experimental). El artefacto decompilado tiene 3872 clases, y el código propio aparece renombrado salvo lo que se conserva por necesidad. El proyecto escribe tres reglas, cada una con su motivo en `proguard-rules.pro`: los atributos de firma que necesita Retrofit, el paquete `modelo`, porque la serialización funciona por nombre, y la clase de la base de datos, porque Room busca su implementación por nombre. R8 aplica en total 170 directivas: el resto procede de las reglas de la plataforma y de las que incluye cada biblioteca. No se conserva la medida de resiliencia, para no dejar su nombre en claro.
+
+Lo que la ofuscación no oculta, comprobado en el artefacto decompilado: la dirección del backend (`https://10.0.2.2:8443/`) y los dos esquemas de enlace profundo; el modelo de datos completo, con los nombres de sus clases y campos (`PeticionLogin`, `PeticionSelfie`, `Mision`, `Grupo`); `MainActivity` y `BaseDatos` con su nombre; y todos los textos de la interfaz. Ofuscar encarece entender el código, no encontrar la entrada, que el manifiesto anuncia.
+
+### 4.6 Dependencias
+
+El proyecto declara 23 dependencias y en el artefacto de publicación se resuelven 330 distintas (un orden de magnitud: la cuenta incluye restricciones). Todas las versiones del catálogo son fijas, aunque varias se resuelven a versiones superiores porque las sube una dependencia transitiva. Las que añaden superficie sin que nadie las eligiera son `androidx.profileinstaller`, que trae el único componente exportado que el proyecto no escribió, y `androidx.camera`, que añade un servicio no exportado. Ninguna dependencia está asociada a publicidad, analítica o telemetría.
+
+### 4.7 Medida de resiliencia: la firma del artefacto
+
+Al arrancar, la aplicación compara el resumen SHA-256 del certificado con el que está firmada con el del certificado del grupo, y registra el resultado.
+
+| | |
+|---|---|
+| Contra qué protege | Contra quien modifica el APK (para quitar el anclaje, activar los registros o cambiar el backend) y lo redistribuye: tiene que volver a firmarlo, y sin la clave del grupo la firma es otra |
+| Comprobación | En el artefacto de publicación registra «Firma correcta»; con la variante de depuración, firmada con otra clave, «FIRMA DISTINTA DE LA ESPERADA» con los dos resúmenes |
+| Cuánto cuesta eludirla | Se ha eludido desempaquetando el artefacto con apktool, sustituyendo el resumen esperado por el de otra clave, reconstruyéndolo y firmándolo con esa clave: el artefacto modificado registra «Firma correcta». Localizarla no exige análisis, porque el resumen y la etiqueta `RESILIENCIA` aparecen como cadenas. Con las órdenes automatizadas, la ejecución dura 9 segundos; se estima que a alguien con práctica, a mano, le lleva unos 10 minutos |
+| Qué pasa si se elude | Nada más: ningún dato depende de ella y no bloquea, solo registra. Encarece el trabajo y descarta a quien vuelve a firmar sin estudiar la aplicación |
+
+Escribe con `Log` directamente para poder observarla en la variante publicada, y con ello anuncia que existe y cómo se llama su etiqueta. Se acepta ese precio.
+
+### 4.8 Lista de verificación
+
+| Punto | Estado | Justificación o riesgo asumido |
+|---|---|---|
+| El artefacto se firma con la clave del grupo, no con la de depuración | Cumplido | Comprobado con `apksigner`; custodia en el apartado 4.1 |
+| El artefacto publicado no declara `android:debuggable` | Cumplido | Ausente en el manifiesto del artefacto |
+| El artefacto publicado no lleva anclas de confianza de laboratorio | No aplicado | Lleva la autoridad del laboratorio para el dominio del backend, con el anclaje activo, para que el artefacto auditado pueda conectar (apartado 3.1). El almacén del usuario solo está en depuración |
+| Ningún componente innecesario está exportado | Cumplido | Dos exportados: `MainActivity` (lanzador y enlaces) y `ProfileInstallReceiver` (protegido por `DUMP`) |
+| Cada permiso tiene justificación en una frase | Cumplido | Apartado 4.2 |
+| El manifiesto fusionado del artefacto se ha revisado entero | Cumplido | Volcado con `aapt2` y cada elemento ajeno rastreado en el informe de fusión |
+| Las entradas por Intent y enlace profundo se validan y se han probado con datos anómalos | Parcial | Probadas sin cierres; el tipo de la ruta descarta lo no numérico, pero el rango no se valida y la autorización depende del servidor (apartado 5) |
+| Ningún componente reenvía Intents sin comprobar destino | Cumplido | No se reenvía ningún Intent; la invitación se comparte con el selector del sistema |
+| Los testigos de acción son inmutables y con destino explícito | No aplica | La aplicación no usa `PendingIntent` |
+| Las copias de seguridad están controladas, en las dos versiones de las reglas | Cumplido | `allowBackup="false"` y exclusiones en los dos formatos; no verificado con una restauración real |
+| No hay registros con información sensible en la versión publicada | Cumplido | Ningún registro de la aplicación en publicación, salvo la línea de la medida de resiliencia |
+| Las pantallas sensibles no aparecen en la vista de recientes | Cumplido | `FLAG_SECURE` en toda la ventana, con su justificación en el apartado 4.4 |
+| El portapapeles y las notificaciones se han revisado | No aplica | La aplicación no usa el portapapeles ni emite notificaciones |
+| Las dependencias tienen versión fija y están inventariadas | Cumplido | Apartado 4.6 |
+| La reducción de código está activa y cada regla de conservación tiene su motivo | Cumplido | Apartado 4.5 |
+| La medida de resiliencia está documentada con su límite y con el tiempo medido | Cumplido | Apartado 4.7 |
 
 ## 5. Riesgos asumidos
 
@@ -178,8 +270,14 @@ Se completa en P3.3. Partirá del inventario de superficie del documento de alca
 
 **Token predecible.** El servidor emite como token el base64 de `usuario:segundo de emisión`. Cifrar `sesion.xml` no impide que quien tenga los ficheros lo reconstruya, porque el usuario está en claro en Room y el momento de emisión se acota con la fecha de modificación del fichero. La corrección corresponde al servidor, que debe emitir tokens aleatorios y permitir revocarlos, y se aborda con la autorización en el Bloque IV.
 
-**Copia de seguridad.** Hasta que P3.3 restrinja la copia de seguridad, la base de datos en claro forma parte de ella.
+**Autoridad del laboratorio en el artefacto publicado.** El artefacto que se entrega confía en la autoridad del laboratorio para el dominio del backend, porque sin ella no podría conectar con el backend de la auditoría (apartado 3.1). Quien tenga la clave privada de esa autoridad puede emitir certificados que la aplicación acepta como de confianza; el anclaje los rechaza mientras su clave no sea una de las ancladas, es decir, hasta el 30 de junio de 2027. Se asume mientras el backend no tenga dominio ni certificado de una autoridad pública, y en producción esa ancla desaparece.
 
-**Variante de depuración interceptable.** La variante de depuración confía en el almacén del usuario para poder inspeccionar el tráfico durante el desarrollo, y es la que se instala con `adb` y la que se audita en el Bloque IV. Quien la tenga y controle el terminal puede leer su tráfico instalando una autoridad propia, sin modificar la aplicación. Se asume porque la variante de publicación no incluye esa excepción. Con el backend del laboratorio, sobre la variante de publicación solo puede observarse el rechazo del proxy, porque esa variante tampoco reconoce la autoridad del laboratorio (apartado 3.2).
+**Variante de depuración interceptable.** La variante de depuración confía en el almacén del usuario para poder inspeccionar el tráfico durante el desarrollo: quien la tenga y controle el terminal puede leer su tráfico instalando una autoridad propia. Se asume porque no es la que se publica ni la que se entrega para la auditoría.
 
-**Certificado del laboratorio.** El backend presenta un certificado de una autoridad de laboratorio que solo la variante de depuración reconoce, y el anclaje se refiere a claves de ese laboratorio. La variante de publicación es correcta para un servidor real, pero no conecta con el del laboratorio. Se asume mientras el backend no tenga dominio ni certificado de una autoridad pública.
+**Sesión abierta mientras vive el proceso.** Una vez desbloqueada con la huella, la sesión sigue abierta mientras el proceso de la aplicación está vivo, y los enlaces profundos abren sus pantallas sin pedir de nuevo la huella (apartado 4.3). Es la consecuencia de mantener una sola sesión por proceso, que evita que la sesión se divida cuando el sistema recrea la actividad. Pedir la huella en cada enlace obligaría a volver a cifrar la sesión en cada apertura desde fuera.
+
+**Autorización en el servidor.** Los enlaces profundos y la API aceptan cualquier identificador de misión con un token válido, y el servidor devuelve la misión de otro usuario sin comprobar a quién pertenece. La aplicación no puede corregirlo: quien audita no usa sus pantallas, usa la API. Se aborda en el Bloque IV, junto con el token predecible.
+
+**Lo que la ofuscación no oculta.** El artefacto reducido sigue mostrando la dirección del backend, los esquemas de los enlaces profundos, el modelo de datos completo y los textos de la interfaz (apartado 4.5). La ofuscación encarece el análisis, pero no protege ningún secreto, y la aplicación no contiene ninguno: la clave del proveedor de IA está solo en el servidor.
+
+**Portapapeles y notificaciones.** No aplican: la aplicación no escribe en el portapapeles, ningún texto es seleccionable y no emite notificaciones (apartado 4.4).
