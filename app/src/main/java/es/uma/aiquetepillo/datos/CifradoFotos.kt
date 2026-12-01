@@ -3,7 +3,6 @@ package es.uma.aiquetepillo.datos
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
@@ -94,7 +93,7 @@ object CifradoFotos {
             cifrador.doFinal(contenido, BYTES_NONCE, contenido.size - BYTES_NONCE)
         } catch (e: Exception) {
             // Se registra QUE ha fallado y por qué. Nunca el contenido.
-            Log.w("CifradoFotos", "Foto ilegible: ${e.javaClass.simpleName}: ${e.message}")
+            Registro.w("CifradoFotos", "Foto ilegible: ${e.javaClass.simpleName}: ${e.message}")
             if (e is AEADBadTagException) fichero.delete()
             null
         }

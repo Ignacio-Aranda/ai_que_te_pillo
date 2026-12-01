@@ -42,6 +42,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Resiliencia.comprobar(this)  // P3.3: medida de resiliencia (firma del artefacto)
+        // La ventana entera es segura (no aparece en recientes ni admite
+        // capturas): casi todas las pantallas muestran fotografías del rostro
+        // de los jugadores (avatares, miembros, clasificación, misiones) o
+        // datos de la sesión. Ver el apartado 4 del documento de diseño.
         window.setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE

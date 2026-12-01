@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Política de red de la variante de DEPURACIÓN (P3.2).
+<!-- Política de red de la variante de DEPURACIÓN (P3.2, revisada en P3.3).
 
      Sustituye a app/src/main/res/xml/network_security_config.xml en las
      compilaciones de depuración. Es el mismo fichero más el bloque
      debug-overrides del final; cualquier cambio en el resto hay que llevarlo
-     también al de main. El certificado del laboratorio vive en src/debug, así
-     que la variante de publicación no lo lleva. -->
+     también al de main. -->
 <network-security-config>
 
     <!-- Se aplica a todo el tráfico que pasa por la pila de red de la plataforma,
@@ -17,12 +16,25 @@
         </trust-anchors>
     </base-config>
 
-    <!-- El backend. Hereda las anclas de base-config y además exige que la clave
-         pública del servidor sea una de las dos ancladas. 10.0.2.2 es el
-         anfitrión visto desde el emulador; en producción iría aquí el dominio
-         del servidor. -->
+    <!-- El backend. 10.0.2.2 es el anfitrión visto desde el emulador; en
+         producción iría aquí el dominio del servidor.
+
+         Anclas: las del sistema y la autoridad del laboratorio, que firma el
+         certificado del backend. Esta última es una excepción deliberada en la
+         variante de publicación (P3.3): el artefacto que se entrega para la
+         auditoría tiene que poder conectar con el backend del laboratorio, que
+         no tiene un certificado de una autoridad pública. Queda limitada a este
+         dominio, y el anclaje de abajo se sigue aplicando: fuera de
+         debug-overrides, overridePins vale false por omisión. En producción esta
+         línea desaparece. El almacén del usuario NO está aquí: solo en la
+         variante de depuración. -->
     <domain-config>
         <domain includeSubdomains="false">10.0.2.2</domain>
+
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/cert_laboratorio" />
+        </trust-anchors>
 
         <!-- Resumen SHA-256 de la clave pública (SubjectPublicKeyInfo), en base64,
              tal como lo imprime backend/generar_certificado.sh. No es la huella
@@ -40,20 +52,13 @@
         </pin-set>
     </domain-config>
 
-    <!-- Excepciones de desarrollo. El sistema solo aplica este bloque si la
-         aplicación es depurable; en la variante de publicación se ignora.
-         Sus anclas se suman a las demás, también a las del dominio del backend. -->
+    <!-- Excepción de desarrollo. El sistema solo aplica este bloque si la
+         aplicación es depurable; en la variante de publicación se ignora. -->
     <debug-overrides>
         <trust-anchors>
-            <!-- La autoridad del laboratorio, que firma el certificado del backend.
-                 Las anclas de este bloque desactivan por omisión el anclaje para
-                 las cadenas que terminan en ellas; overridePins="false" lo
-                 mantiene, de modo que el anclaje se comprueba contra el backend
-                 también mientras se desarrolla. -->
-            <certificates src="@raw/cert_laboratorio" overridePins="false" />
-
             <!-- El almacén del usuario, para poder inspeccionar el tráfico propio
-                 con un proxy de intercepción. Las cadenas que terminan aquí no se
+                 con un proxy de intercepción. En este bloque overridePins vale
+                 true por omisión, así que las cadenas que terminan aquí no se
                  comprueban contra el anclaje. -->
             <certificates src="user" />
         </trust-anchors>

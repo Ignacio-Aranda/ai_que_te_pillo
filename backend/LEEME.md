@@ -113,7 +113,7 @@ de servidor firmados por ella:
 
 | Fichero | Qué es | ¿En el repositorio? |
 |---|---|---|
-| `ca.pem` | La autoridad del laboratorio. La aplicación la lleva, solo en la variante de depuración, en `app/src/debug/res/raw/cert_laboratorio.pem` | Solo esa copia |
+| `ca.pem` | La autoridad del laboratorio. La aplicación la lleva en `app/src/main/res/raw/cert_laboratorio.pem`, como ancla del dominio del backend | Solo esa copia |
 | `ca-clave.pem` | Su clave privada; solo hace falta para emitir certificados | No |
 | `cert.pem`, `clave.pem` | El certificado que sirve el backend (hoja seguida de la autoridad) y su clave | No |
 | `cert_reserva.pem`, `clave_reserva.pem` | El certificado de reserva, firmado por la misma autoridad | No |

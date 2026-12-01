@@ -4,7 +4,7 @@
 #
 #   ca.pem             autoridad de laboratorio. Es el ANCLA DE CONFIANZA:
 #                      este es el fichero que va a la aplicacion, en
-#                      app/src/debug/res/raw/cert_laboratorio.pem
+#                      app/src/main/res/raw/cert_laboratorio.pem
 #   cert.pem           certificado del servidor (hoja) seguido de la CA.
 #                      Es el que sirve el backend.
 #   clave.pem          clave privada del servidor.
@@ -103,7 +103,7 @@ echo
 echo "  Nombres validos: $SAN"
 echo
 echo "  Ancla de confianza, va a la aplicacion:"
-echo "      ca.pem  ->  app/src/debug/res/raw/cert_laboratorio.pem"
+echo "      ca.pem  ->  app/src/main/res/raw/cert_laboratorio.pem"
 echo
 echo "  Lo que sirve el backend:"
 echo "      cert.pem (hoja + CA)   clave.pem"

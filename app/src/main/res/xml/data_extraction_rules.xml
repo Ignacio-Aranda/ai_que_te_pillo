@@ -1,19 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reglas de copia para Android 12 y posteriores (P3.3).
+
+     android:allowBackup="false" cierra la copia en la nube, pero en algunos
+     terminales con Android 12 o posterior no cierra la transferencia directa a
+     un terminal nuevo, y un modo sin sección queda abierto para todo salvo
+     no-backup y cache. Por eso las dos secciones excluyen las preferencias
+     (sesion.xml, cifrada) y la base de datos (misiones, en claro). Las fotos
+     están en cache y no viajan en ninguno de los dos modos. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>
