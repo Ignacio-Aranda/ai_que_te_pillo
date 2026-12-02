@@ -120,18 +120,19 @@ En la variante de depuración, los fallos de conexión se registran en logcat co
 
 ### 3.2 Comprobación
 
-Se ha comprobado en el emulador, con mitmproxy como proxy de intercepción y su autoridad instalada en el almacén del usuario. Las filas de la variante de publicación corresponden al artefacto definitivo, firmado con la clave del grupo y reducido. Las de depuración se obtuvieron en P3.2, cuando la autoridad del laboratorio estaba en `debug-overrides` con `overridePins="false"`; su efecto sobre el anclaje es el mismo que el de la configuración actual.
+Se ha comprobado en el emulador, con mitmproxy como proxy de intercepción y su autoridad instalada en el almacén del usuario. Todas las filas corresponden a la configuración actual; las de publicación, al artefacto firmado con la clave del grupo y reducido.
 
 | Variante y situación | Resultado |
 |---|---|
 | Depuración, sin proxy | Acceso, grupos y misiones funcionan por HTTPS |
 | Depuración, con proxy | El proxy lee el tráfico: es la excepción de depuración del almacén del usuario |
 | Depuración, backend con el certificado de reserva | Funciona: la clave de reserva está anclada |
-| Depuración, backend con otro certificado firmado por la autoridad del laboratorio | `Pin verification failed`: el anclaje se sigue aplicando a la autoridad del laboratorio |
+| Depuración, backend con otro certificado firmado por la autoridad del laboratorio | `Pin verification failed`: el anclaje se aplica a las cadenas de la autoridad del laboratorio |
 | Publicación, sin proxy | Acceso, grupos, clasificación, misiones y envío de una foto funcionan por HTTPS |
 | Publicación, con proxy | El acceso falla y el proxy registra que el cliente no confía en su certificado (`Client TLS handshake failed`); no recibe ninguna petición |
+| Publicación, backend con otro certificado firmado por la autoridad del laboratorio | El acceso falla: aunque la autoridad del laboratorio es un ancla, la clave del certificado no está anclada |
 
-En la variante de publicación, lo que detiene al proxy es que su autoridad no está entre las anclas. El anclaje es la segunda barrera, frente a un certificado que sí emita una autoridad de confianza, y su efecto es el de la cuarta fila.
+En la variante de publicación, lo que detiene al proxy es que su autoridad no está entre las anclas. El anclaje es la segunda barrera, frente a un certificado que sí emita una autoridad de confianza, incluida la del laboratorio, como muestra la última fila.
 
 ### 3.3 Decisión sobre el anclaje en producción
 
@@ -211,7 +212,7 @@ Ningún componente reenvía Intents recibidos ni usa `PendingIntent`. La única 
 | Fuga | Medida y comprobación |
 |---|---|
 | Pantalla | `FLAG_SECURE` en toda la ventana: la vista de recientes no guarda miniatura y no se admiten capturas. Se aplica a toda la ventana, y no a pantallas concretas, porque casi todas muestran fotografías del rostro de los jugadores (cabecera, miembros, clasificación, misiones) o el contenido de las misiones. El coste es que el usuario tampoco puede hacer capturas. No protege de una foto hecha con otro teléfono ni de un servicio de accesibilidad |
-| Registros | En la variante de publicación no hay registros: toda la aplicación escribe a través de un objeto que solo llama a `Log` en depuración, y el interceptor de red solo se añade en depuración. Comprobado con logcat sobre el artefacto: ninguna línea de la aplicación durante el acceso, la carga de misiones y grupos y el envío de una foto. La única excepción es la medida de resiliencia (apartado 4.7) |
+| Registros | En la variante de publicación el código propio no escribe registros: toda la aplicación escribe a través de un objeto que solo llama a `Log` en depuración, y el interceptor de red solo se añade en depuración. La única excepción es la medida de resiliencia (apartado 4.7). Comprobado con logcat sobre el artefacto, filtrando por el proceso, durante el acceso, la carga de misiones y grupos y el envío de una foto: solo aparecen líneas de las bibliotecas (CameraX, autorrelleno, teclado), y ninguna contiene contraseñas, tokens, direcciones, nombres de usuario ni contenido de las misiones |
 | Copias de seguridad | `allowBackup="false"` cierra la copia en la nube; las reglas de `data_extraction_rules.xml` (Android 12 y posteriores) excluyen las preferencias y la base de datos tanto en `cloud-backup` como en `device-transfer`, porque en algunos terminales la bandera no cierra la transferencia directa; `backup_rules.xml` hace lo mismo para Android 11 y anteriores. Las fotos están en la caché, que no se copia. Declarado y verificado en el manifiesto y los recursos del artefacto; no verificado mediante una restauración real |
 | Portapapeles | No aplica: la búsqueda de `Clipboard`, `setPrimaryClip` y `SelectionContainer` no devuelve nada, con las apariciones de `Composable` como control positivo. La aplicación no escribe en el portapapeles y sus textos no son seleccionables; el usuario sí puede copiar lo que él mismo escribe en los campos de texto |
 | Notificaciones | No aplica: la aplicación no emite notificaciones ni declara `POST_NOTIFICATIONS` |
@@ -253,7 +254,7 @@ Escribe con `Log` directamente para poder observarla en la variante publicada, y
 | Ningún componente reenvía Intents sin comprobar destino | Cumplido | No se reenvía ningún Intent; la invitación se comparte con el selector del sistema |
 | Los testigos de acción son inmutables y con destino explícito | No aplica | La aplicación no usa `PendingIntent` |
 | Las copias de seguridad están controladas, en las dos versiones de las reglas | Cumplido | `allowBackup="false"` y exclusiones en los dos formatos; no verificado con una restauración real |
-| No hay registros con información sensible en la versión publicada | Cumplido | Ningún registro de la aplicación en publicación, salvo la línea de la medida de resiliencia |
+| No hay registros con información sensible en la versión publicada | Cumplido | Ningún registro del código propio, salvo la línea de la medida de resiliencia; las bibliotecas registran su estado sin datos del usuario |
 | Las pantallas sensibles no aparecen en la vista de recientes | Cumplido | `FLAG_SECURE` en toda la ventana, con su justificación en el apartado 4.4 |
 | El portapapeles y las notificaciones se han revisado | No aplica | La aplicación no usa el portapapeles ni emite notificaciones |
 | Las dependencias tienen versión fija y están inventariadas | Cumplido | Apartado 4.6 |
