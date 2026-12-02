@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Las mismas exclusiones en el formato anterior, que usan Android 11 y
-     anteriores (minSdk 26). Sin este fichero, esos terminales se quedarían con
-     el comportamiento por omisión. -->
+     anteriores (minSdk 26). Con allowBackup="false" esos terminales ya no
+     hacen copia; este fichero es una segunda barrera por si la bandera
+     cambiara o la ignorase algún fabricante. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="." />
     <exclude domain="database" path="." />

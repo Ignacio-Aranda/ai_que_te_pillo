@@ -122,7 +122,7 @@ Los certificados valen para `api.local`, `localhost`, `127.0.0.1` y `10.0.2.2`.
 El guion imprime al terminar el resumen SHA-256 de la clave pública de los dos
 certificados, que es lo que la aplicación ancla en su configuración de red.
 
-**Las claves se conservan.** Si `clave.pem` o `clave_reserva.pem` ya existen,
+**Las claves se conservan.** El guion necesita `ca.pem` y `ca-clave.pem`: si está la autoridad pero no su clave privada, se detiene sin emitir nada, para no sustituirla. Si `clave.pem` o `clave_reserva.pem` ya existen,
 el guion vuelve a emitir el certificado con la misma clave, de modo que los
 resúmenes anclados no cambian: se puede ejecutar de nuevo, por ejemplo con otra
 IP en `EXTRA`. Solo se crea una clave nueva si se retira antes su fichero, y

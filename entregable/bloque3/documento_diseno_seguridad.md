@@ -1,9 +1,9 @@
 # Documento de diseño de seguridad
 
-**AI que te pillo** · Grupo L · Seguridad en Entornos Móviles, curso 2026/27 · Bloque III
+**AI que te pillo** · Grupo L · Seguridad en Entornos Móviles, curso 2026/27 · Bloque III  
 Iniciado en P3.1 (10 de noviembre de 2026) · apartado 3 completado en P3.2 (18 de noviembre de 2026) · apartados 4 y 5 cerrados en P3.3 (1 de diciembre de 2026)
 
-Este documento describe cómo protege la aplicación los datos que maneja y qué ha decidido no proteger. Parte del [documento de alcance del Bloque II](../v1/documento_alcance.md) y se completa a lo largo del Bloque III: el apartado 2 corresponde a P3.1, el 3 a P3.2 y el 4 a P3.3.
+Este documento describe cómo protege la aplicación los datos que maneja y qué ha decidido no proteger. Parte del documento de alcance del Bloque II (`entregable/v1/documento_alcance.md` en el repositorio) y se completa a lo largo del Bloque III: el apartado 2 corresponde a P3.1, el 3 a P3.2 y el 4 a P3.3.
 
 ## 1. La aplicación y su modelo de amenazas
 
@@ -20,9 +20,9 @@ De los seis adversarios de la sesión 3.1, se consideran los siguientes:
 | Atacante de red | Las partidas se juegan en wifis compartidas | Apartado 3 |
 | Usuario con privilegios totales | Un jugador tramposo puede modificar la aplicación o leer lo que guarda. En la variante depurable basta adb con `run-as` para ejecutar órdenes con la identidad de la aplicación | Apartados 2 y 4; la autorización, en el servidor |
 | Analista con el artefacto | Basta el APK para buscar secretos y estudiar la API | Apartados 3 y 4 |
-| Cadena de suministro | Las bibliotecas de AndroidX, OkHttp y el SDK del proveedor de IA | Apartado 5 |
+| Cadena de suministro | Las bibliotecas que incluye la aplicación (AndroidX, CameraX, Room, Retrofit, OkHttp, kotlinx.serialization) y las que añaden ellas mismas | Apartado 4.6 |
 
-Los escenarios de partida son los cuatro del documento de alcance: quien accede a un grupo sin invitación, quien tiene el móvil en la mano o comparte la wifi, quien busca las fotos para difundirlas y el jugador tramposo.
+No se descarta ninguno de los seis: el terminal se comparte en las partidas, se juega en redes compartidas, la aplicación se instala junto a otras, un jugador puede querer hacer trampas, el artefacto se reparte y su código depende de bibliotecas ajenas. Los escenarios de partida son los cuatro del documento de alcance: quien accede a un grupo sin invitación, quien tiene el móvil en la mano o comparte la wifi, quien busca las fotos para difundirlas y el jugador tramposo.
 
 ## 2. Datos en reposo
 
@@ -139,7 +139,7 @@ El grupo aplicaría anclaje de certificados en la versión de producción. Por e
 
 ### 3.4 Procedimiento de rotación
 
-| | |
+| Dato | Valor |
 |---|---|
 | Dominio anclado | `10.0.2.2` en el laboratorio; en producción, el dominio del servidor |
 | Caducidad del anclaje | 30 de junio de 2027, para cubrir el curso y la auditoría del Bloque IV |
@@ -174,15 +174,15 @@ El artefacto se firma con una clave RSA de 2048 bits del grupo (`CN=AI que te pi
 
 | Pregunta | Respuesta |
 |---|---|
-| Quién guarda el almacén y dónde | Jorge Varea Durán, en su equipo, fuera del repositorio. Se entrega una copia cifrada a un segundo miembro del grupo |
-| Qué pasa si esa persona no está el día de la entrega | El segundo miembro firma con su copia; la contraseña está en el gestor de contraseñas compartido del grupo |
-| Dónde está la contraseña | En `claves.properties` del custodio y en el gestor de contraseñas compartido. No está en el repositorio ni en el chat del grupo |
+| Quién guarda el almacén y dónde | Jorge Varea Durán, en su carpeta de trabajo del proyecto, excluido de git. José Ignacio Aranda guarda una copia cifrada |
+| Qué pasa si esa persona no está el día de la entrega | José Ignacio Aranda firma con su copia, con la contraseña del gestor de contraseñas compartido del grupo |
+| Dónde está la contraseña | En `claves.properties` del custodio y en el gestor de contraseñas compartido del grupo. No está en el repositorio ni en el chat del grupo |
 
 Perder el almacén impediría publicar actualizaciones con la misma firma: Android no instala una versión firmada con otra clave encima de la existente.
 
 ### 4.2 Manifiesto del artefacto
 
-El manifiesto fusionado declara seis permisos, de los que el proyecto escribe dos, y cinco componentes, de los que escribe uno. El origen de cada elemento ajeno se ha localizado en el informe de fusión:
+El manifiesto fusionado usa cinco permisos, de los que el proyecto escribe dos, declara además uno propio que añade una biblioteca, y tiene cinco componentes, de los que el proyecto escribe uno. El origen de cada elemento ajeno se ha localizado en el informe de fusión:
 
 | Elemento | Origen | Exposición y justificación |
 |---|---|---|
@@ -200,9 +200,9 @@ El artefacto no declara `android:debuggable`, declara `allowBackup="false"` y ll
 
 ### 4.3 Entradas desde fuera
 
-Los dos enlaces profundos, `aiquetepillo://mision/{id}` y `aiquetepillo://unirse/{codigo}`, se han probado sobre el artefacto con valores que nadie escribiría: identificadores inexistentes, negativos, no numéricos (`../../etc/passwd`), que no caben en un entero, y códigos con comillas y de 67 caracteres. Ninguna llamada cierra la aplicación. El tipo entero de la ruta descarta lo que no es un número antes de llegar al código; los números fuera de rango llegan a la pantalla de la misión, que muestra el valor recibido en el título y un error genérico que no distingue entre inexistente y ajeno. El código de invitación se muestra tal cual en un campo de texto, se busca en el servidor y, si no existe, se informa de ello; unirse exige siempre pulsar «UNIRSE».
+Los dos enlaces profundos, `aiquetepillo://mision/{id}` y `aiquetepillo://unirse/{codigo}`, se han probado sobre el artefacto con valores anómalos: identificadores inexistentes, negativos, no numéricos (`../../etc/passwd`), que no caben en un entero, y códigos con comillas y de 67 caracteres. Ninguna llamada cierra la aplicación. El tipo entero de la ruta descarta lo que no es un entero válido antes de llegar al código; los enteros inexistentes o negativos llegan a la pantalla de la misión, que muestra el valor recibido en el título y un error genérico que no distingue entre inexistente y ajeno. El código de invitación se muestra tal cual en un campo de texto, se busca en el servidor y, si no existe, se informa de ello; unirse exige siempre pulsar «UNIRSE».
 
-Con la aplicación cerrada, cualquier enlace abre primero la pantalla de desbloqueo con la huella. Con la sesión ya desbloqueada, en cambio, el enlace abre la pantalla sin volver a pedirla, porque la sesión es una por proceso (apartado 2) y sigue abierta mientras el proceso vive (apartado 5).
+Con la aplicación cerrada y una sesión guardada, cualquier enlace abre primero la pantalla de desbloqueo con la huella; sin sesión guardada, la de acceso. Con la sesión ya desbloqueada, en cambio, el enlace abre la pantalla sin volver a pedirla, porque la aplicación mantiene una sola sesión por proceso y sigue abierta mientras el proceso vive (apartado 5).
 
 Ningún componente reenvía Intents recibidos ni usa `PendingIntent`. La única salida es la invitación, que el usuario comparte con el selector del sistema (`ACTION_SEND` con el código y el enlace como texto).
 
@@ -213,28 +213,28 @@ Ningún componente reenvía Intents recibidos ni usa `PendingIntent`. La única 
 | Pantalla | `FLAG_SECURE` en toda la ventana: la vista de recientes no guarda miniatura y no se admiten capturas. Se aplica a toda la ventana, y no a pantallas concretas, porque casi todas muestran fotografías del rostro de los jugadores (cabecera, miembros, clasificación, misiones) o el contenido de las misiones. El coste es que el usuario tampoco puede hacer capturas. No protege de una foto hecha con otro teléfono ni de un servicio de accesibilidad |
 | Registros | En la variante de publicación no hay registros: toda la aplicación escribe a través de un objeto que solo llama a `Log` en depuración, y el interceptor de red solo se añade en depuración. Comprobado con logcat sobre el artefacto: ninguna línea de la aplicación durante el acceso, la carga de misiones y grupos y el envío de una foto. La única excepción es la medida de resiliencia (apartado 4.7) |
 | Copias de seguridad | `allowBackup="false"` cierra la copia en la nube; las reglas de `data_extraction_rules.xml` (Android 12 y posteriores) excluyen las preferencias y la base de datos tanto en `cloud-backup` como en `device-transfer`, porque en algunos terminales la bandera no cierra la transferencia directa; `backup_rules.xml` hace lo mismo para Android 11 y anteriores. Las fotos están en la caché, que no se copia. Declarado y verificado en el manifiesto y los recursos del artefacto; no verificado mediante una restauración real |
-| Portapapeles | No aplica: la búsqueda de `Clipboard`, `setPrimaryClip` y `SelectionContainer` no devuelve nada, con las apariciones de `Composable` como control positivo. La aplicación no escribe en el portapapeles y ningún texto es seleccionable |
+| Portapapeles | No aplica: la búsqueda de `Clipboard`, `setPrimaryClip` y `SelectionContainer` no devuelve nada, con las apariciones de `Composable` como control positivo. La aplicación no escribe en el portapapeles y sus textos no son seleccionables; el usuario sí puede copiar lo que él mismo escribe en los campos de texto |
 | Notificaciones | No aplica: la aplicación no emite notificaciones ni declara `POST_NOTIFICATIONS` |
 
 ### 4.5 Reducción y ofuscación
 
-La variante de publicación se construye con R8 (`isMinifyEnabled` e `isShrinkResources`; con AGP 9.2.1 el bloque `optimization` exige una opción experimental). El artefacto decompilado tiene 3872 clases, y el código propio aparece renombrado salvo lo que se conserva por necesidad. El proyecto escribe tres reglas, cada una con su motivo en `proguard-rules.pro`: los atributos de firma que necesita Retrofit, el paquete `modelo`, porque la serialización funciona por nombre, y la clase de la base de datos, porque Room busca su implementación por nombre. R8 aplica en total 170 directivas: el resto procede de las reglas de la plataforma y de las que incluye cada biblioteca. No se conserva la medida de resiliencia, para no dejar su nombre en claro.
+La variante de publicación se construye con R8 (`isMinifyEnabled` e `isShrinkResources`; con AGP 9.2.1 el bloque `optimization` exige una opción experimental). El artefacto decompilado tiene 3872 clases, y el código propio aparece renombrado salvo lo que se conserva por necesidad. El proyecto escribe tres grupos de reglas (siete directivas), cada uno con su motivo en `proguard-rules.pro`: los atributos de firma y los tipos genéricos que necesita Retrofit, el paquete `modelo`, porque la serialización funciona por nombre, y la clase de la base de datos, porque Room busca su implementación por nombre. R8 aplica en total 170 directivas: el resto procede de las reglas de la plataforma y de las reglas de consumo de cada biblioteca. No se conserva la medida de resiliencia, para no dejar su nombre en claro.
 
 Lo que la ofuscación no oculta, comprobado en el artefacto decompilado: la dirección del backend (`https://10.0.2.2:8443/`) y los dos esquemas de enlace profundo; el modelo de datos completo, con los nombres de sus clases y campos (`PeticionLogin`, `PeticionSelfie`, `Mision`, `Grupo`); `MainActivity` y `BaseDatos` con su nombre; y todos los textos de la interfaz. Ofuscar encarece entender el código, no encontrar la entrada, que el manifiesto anuncia.
 
 ### 4.6 Dependencias
 
-El proyecto declara 23 dependencias y en el artefacto de publicación se resuelven 330 distintas (un orden de magnitud: la cuenta incluye restricciones). Todas las versiones del catálogo son fijas, aunque varias se resuelven a versiones superiores porque las sube una dependencia transitiva. Las que añaden superficie sin que nadie las eligiera son `androidx.profileinstaller`, que trae el único componente exportado que el proyecto no escribió, y `androidx.camera`, que añade un servicio no exportado. Ninguna dependencia está asociada a publicidad, analítica o telemetría.
+El proyecto declara 23 dependencias y en el árbol de la variante de publicación aparecen 330 coordenadas distintas, que corresponden a unos 154 módulos (la cuenta de coordenadas incluye versiones solicitadas y restricciones). Todas las versiones del catálogo son fijas, aunque varias se resuelven a versiones superiores porque las sube una dependencia transitiva. Las que añaden superficie sin que nadie las eligiera son `androidx.profileinstaller`, que trae el único componente exportado que el proyecto no escribió, `androidx.emoji2` (con `startup`), que añade un proveedor no exportado, y `androidx.core`, que declara un permiso con el nombre del paquete. CameraX, que se declara directamente, añade además un servicio no exportado. Ninguna dependencia está asociada a publicidad, analítica o telemetría.
 
 ### 4.7 Medida de resiliencia: la firma del artefacto
 
 Al arrancar, la aplicación compara el resumen SHA-256 del certificado con el que está firmada con el del certificado del grupo, y registra el resultado.
 
-| | |
+| Aspecto | Descripción |
 |---|---|
 | Contra qué protege | Contra quien modifica el APK (para quitar el anclaje, activar los registros o cambiar el backend) y lo redistribuye: tiene que volver a firmarlo, y sin la clave del grupo la firma es otra |
 | Comprobación | En el artefacto de publicación registra «Firma correcta»; con la variante de depuración, firmada con otra clave, «FIRMA DISTINTA DE LA ESPERADA» con los dos resúmenes |
-| Cuánto cuesta eludirla | Se ha eludido desempaquetando el artefacto con apktool, sustituyendo el resumen esperado por el de otra clave, reconstruyéndolo y firmándolo con esa clave: el artefacto modificado registra «Firma correcta». Localizarla no exige análisis, porque el resumen y la etiqueta `RESILIENCIA` aparecen como cadenas. Con las órdenes automatizadas, la ejecución dura 9 segundos; se estima que a alguien con práctica, a mano, le lleva unos 10 minutos |
+| Cuánto cuesta eludirla | Se ha eludido desempaquetando el artefacto con apktool, sustituyendo el resumen esperado por el de otra clave, reconstruyéndolo y firmándolo con esa clave: el artefacto modificado registra «Firma correcta». Localizarla no exige análisis, porque el resumen y la etiqueta `RESILIENCIA` aparecen como cadenas. Solo se ha cronometrado la ejecución de las órdenes ya escritas: 9 segundos. Se estima que a alguien con práctica, a mano y desde cero, le lleva unos 10 minutos |
 | Qué pasa si se elude | Nada más: ningún dato depende de ella y no bloquea, solo registra. Encarece el trabajo y descarta a quien vuelve a firmar sin estudiar la aplicación |
 
 Escribe con `Log` directamente para poder observarla en la variante publicada, y con ello anuncia que existe y cómo se llama su etiqueta. Se acepta ese precio.
@@ -262,7 +262,7 @@ Escribe con `Log` directamente para poder observarla en la variante publicada, y
 
 ## 5. Riesgos asumidos
 
-**Base de datos de misiones sin cifrar.** La tabla `misiones` guarda las misiones que el servidor devuelve al usuario, con su título, descripción, puntos, fecha y propietario. Las filas se reemplazan al recargar y no se eliminan hasta el cierre de sesión o el descarte de una sesión irrecuperable. Es una copia de datos que están en el servidor: su pérdida no tiene coste, y cifrarla exigiría una biblioteca de cifrado transparente y una clave con ventana de validez para no pedir la huella en cada consulta. Se asume en esta versión, con el coste de que quien tenga los ficheros, o la copia de seguridad, ve a quién tiene que fotografiar el jugador y en qué situación.
+**Base de datos de misiones sin cifrar.** La tabla `misiones` guarda las misiones que el servidor devuelve al usuario, con su título, descripción, puntos, fecha y propietario. Las filas se reemplazan al recargar y no se eliminan hasta el cierre de sesión o el descarte de una sesión irrecuperable. Es una copia de datos que están en el servidor: su pérdida no tiene coste, y cifrarla exigiría una biblioteca de cifrado transparente y una clave con ventana de validez para no pedir la huella en cada consulta. Se asume en esta versión, con el coste de que quien obtenga los ficheros ve a quién tiene que fotografiar el jugador y en qué situación. La copia de seguridad ya no la incluye (apartado 4.4).
 
 **Clave de las fotos sin autenticación por uso.** Ligar las fotos a la huella, como la sesión, exigiría una autenticación en cada lectura. Se ha optado por una clave que solo funciona con el terminal desbloqueado. Protege frente a quien copia los ficheros (con `run-as` o con un volcado del almacenamiento; la caché no entra en la copia de seguridad) y frente a quien tiene el terminal bloqueado. No protege frente a quien, con el terminal desbloqueado, ejecuta código con la identidad de la aplicación: quien tiene privilegios totales y, en la variante depurable, cualquiera con adb y `run-as`. En Android 8 tampoco protege frente al terminal bloqueado.
 
@@ -277,6 +277,18 @@ Escribe con `Log` directamente para poder observarla en la variante publicada, y
 **Sesión abierta mientras vive el proceso.** Una vez desbloqueada con la huella, la sesión sigue abierta mientras el proceso de la aplicación está vivo, y los enlaces profundos abren sus pantallas sin pedir de nuevo la huella (apartado 4.3). Es la consecuencia de mantener una sola sesión por proceso, que evita que la sesión se divida cuando el sistema recrea la actividad. Pedir la huella en cada enlace obligaría a volver a cifrar la sesión en cada apertura desde fuera.
 
 **Autorización en el servidor.** Los enlaces profundos y la API aceptan cualquier identificador de misión con un token válido, y el servidor devuelve la misión de otro usuario sin comprobar a quién pertenece. La aplicación no puede corregirlo: quien audita no usa sus pantallas, usa la API. Se aborda en el Bloque IV, junto con el token predecible.
+
+Como la aplicación también escribe en el backend, que el grupo ha ampliado, estas son las operaciones de escritura y lo que el servidor comprueba en cada una (`backend/servidor.py`):
+
+| Operación | Quién puede | Qué comprueba el servidor |
+|---|---|---|
+| `POST /api/registro` | Cualquiera, sin token | Formato del usuario, contraseña no vacía, nombre y selfie JPEG; que el usuario no exista. Ninguna política de contraseñas ni límite de tamaño del selfie |
+| `POST /api/selfie` | El propio usuario | Token válido; que aún no tenga selfie |
+| `POST /api/grupos` | Cualquier usuario | Token válido y nombre no vacío; el creador queda como único miembro |
+| `POST /api/grupos/unirse` | Cualquier usuario con el código | Token válido y código existente. No limita los intentos, así que los códigos se pueden adivinar |
+| `POST /api/grupos/{id}/empezar` | El creador del grupo | Token válido, pertenencia al grupo, que sea el creador, al menos dos miembros y que no haya empezado |
+| `POST /api/misiones/{id}/foto` y `/saltar` | El dueño de la misión | Token válido y que la misión sea de ese usuario y de una partida; la foto, un JPEG sin límite de tamaño |
+| `POST /api/misiones` | Cualquier usuario | Solo el token: crea una misión libre para quien la pide. Es un resto del proyecto base que la aplicación no usa |
 
 **Lo que la ofuscación no oculta.** El artefacto reducido sigue mostrando la dirección del backend, los esquemas de los enlaces profundos, el modelo de datos completo y los textos de la interfaz (apartado 4.5). La ofuscación encarece el análisis, pero no protege ningún secreto, y la aplicación no contiene ninguno: la clave del proveedor de IA está solo en el servidor.
 
