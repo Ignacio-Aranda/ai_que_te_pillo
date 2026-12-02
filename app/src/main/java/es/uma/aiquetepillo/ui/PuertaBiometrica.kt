@@ -1,7 +1,6 @@
 package es.uma.aiquetepillo.ui
 
 import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.util.Log
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.fragment.app.FragmentActivity
 import es.uma.aiquetepillo.datos.Cripto
 import es.uma.aiquetepillo.datos.SesionLocal
 import javax.crypto.Cipher
+import es.uma.aiquetepillo.datos.Registro
 
 /* ==========================================================================
    LA PUERTA BIOMÉTRICA
@@ -92,7 +92,7 @@ fun PuertaBiometrica(
                 val cifrador = try {
                     sesion.cifradorParaGuardar()
                 } catch (e: Exception) {
-                    Log.w("PuertaBiometrica", "No se ha creado la clave: ${e.javaClass.simpleName}: ${e.message}")
+                    Registro.w("PuertaBiometrica", "No se ha creado la clave: ${e.javaClass.simpleName}: ${e.message}")
                     aviso = "Configura un bloqueo de pantalla y una huella para guardar la sesión."
                     null
                 }
@@ -135,7 +135,7 @@ fun PuertaBiometrica(
                 val cifrador = try {
                     sesion.cifradorParaAbrir()
                 } catch (e: Exception) {
-                    Log.w("PuertaBiometrica", "No se ha abierto la sesión: ${e.javaClass.simpleName}: ${e.message}")
+                    Registro.w("PuertaBiometrica", "No se ha abierto la sesión: ${e.javaClass.simpleName}: ${e.message}")
                     val invalidada = generateSequence<Throwable>(e) { it.cause }
                         .any { it is KeyPermanentlyInvalidatedException }
                     if (invalidada || !existia || e is IllegalArgumentException) {

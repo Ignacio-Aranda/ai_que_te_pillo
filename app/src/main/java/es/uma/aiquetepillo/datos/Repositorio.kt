@@ -1,7 +1,6 @@
 package es.uma.aiquetepillo.datos
 
 import android.util.Base64
-import android.util.Log
 import es.uma.aiquetepillo.modelo.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +52,7 @@ class Repositorio(
                    TODOS los campos, también el token. Ahora sólo se registra
                    que el acceso ha ido bien.
                    ---------------------------------------------------------- */
-                Log.d("Repositorio", "Login correcto")
+                Registro.d("Repositorio", "Login correcto")
 
                 sesion.guardarSesion(respuesta.token, respuesta.usuario, respuesta.nombre)
                 EstadoUi.Exito(respuesta)
@@ -147,7 +146,7 @@ class Repositorio(
                     CifradoFotos.escribir(fichero, api.selfieDe("Bearer $token", usuario).bytes())
                 } catch (e: Exception) {
                     // Sin selfie (404), sin red o sin cifrar: se omite. El tipo y el mensaje no llevan datos
-                    Log.w("Repositorio", "Selfie no disponible: ${e.javaClass.simpleName}: ${e.message}")
+                    Registro.w("Repositorio", "Selfie no disponible: ${e.javaClass.simpleName}: ${e.message}")
                     return@mapNotNull null
                 }
             }
@@ -318,9 +317,9 @@ class Repositorio(
         CoroutineScope(Dispatchers.IO).launch {
             // Cada borrado por separado: si falla uno, el otro se intenta igual
             runCatching { dao.borrarTodas() }
-                .onFailure { Log.w("Repositorio", "No se han borrado las misiones: ${it.javaClass.simpleName}: ${it.message}") }
+                .onFailure { Registro.w("Repositorio", "No se han borrado las misiones: ${it.javaClass.simpleName}: ${it.message}") }
             runCatching { fotos.borrarTodas() }
-                .onFailure { Log.w("Repositorio", "No se han borrado las fotos: ${it.javaClass.simpleName}: ${it.message}") }
+                .onFailure { Registro.w("Repositorio", "No se han borrado las fotos: ${it.javaClass.simpleName}: ${it.message}") }
         }
     }
 

@@ -1,3 +1,14 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+// Firma de publicación con la clave del grupo (P3.3). El almacén
+// (claves-grupo.jks) y su contraseña (claves.properties) están en la raíz del
+// proyecto, fuera de git; su custodia se describe en el documento de diseño.
+val propsClaves = Properties().apply {
+    val fichero = rootProject.file("claves.properties")
+    if (fichero.exists()) load(FileInputStream(fichero))
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,11 +32,33 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("publicacion") {
+            storeFile = rootProject.file(propsClaves.getProperty("almacen") ?: "claves-grupo.jks")
+            storePassword = propsClaves.getProperty("clave_almacen")
+            keyAlias = propsClaves.getProperty("alias")
+            keyPassword = propsClaves.getProperty("clave_alias")
+        }
+    }
+
     buildTypes {
         release {
-            optimization {
-                enable = false
+            // Sin claves.properties (un clon recién hecho) la variante de
+            // publicación se construye igual, pero sin firmar.
+            if (rootProject.file("claves.properties").exists()) {
+                signingConfig = signingConfigs.getByName("publicacion")
             }
+
+            // Reducción y ofuscación (R8). Con AGP 9.2.1 se usa el DSL clásico:
+            // el bloque optimization exige la opción experimental
+            // android.r8.gradual.support. Las reglas propias, con su motivo,
+            // están en proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {
@@ -34,6 +67,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true  // BuildConfig.DEBUG: registros solo en depuración
     }
 }
 

@@ -113,7 +113,7 @@ de servidor firmados por ella:
 
 | Fichero | Qué es | ¿En el repositorio? |
 |---|---|---|
-| `ca.pem` | La autoridad del laboratorio. La aplicación la lleva, solo en la variante de depuración, en `app/src/debug/res/raw/cert_laboratorio.pem` | Solo esa copia |
+| `ca.pem` | La autoridad del laboratorio. La aplicación la lleva en `app/src/main/res/raw/cert_laboratorio.pem`, como ancla del dominio del backend | Solo esa copia |
 | `ca-clave.pem` | Su clave privada; solo hace falta para emitir certificados | No |
 | `cert.pem`, `clave.pem` | El certificado que sirve el backend (hoja seguida de la autoridad) y su clave | No |
 | `cert_reserva.pem`, `clave_reserva.pem` | El certificado de reserva, firmado por la misma autoridad | No |
@@ -122,7 +122,7 @@ Los certificados valen para `api.local`, `localhost`, `127.0.0.1` y `10.0.2.2`.
 El guion imprime al terminar el resumen SHA-256 de la clave pública de los dos
 certificados, que es lo que la aplicación ancla en su configuración de red.
 
-**Las claves se conservan.** Si `clave.pem` o `clave_reserva.pem` ya existen,
+**Las claves se conservan.** El guion necesita `ca.pem` y `ca-clave.pem`: si está la autoridad pero no su clave privada, se detiene sin emitir nada, para no sustituirla. Si `clave.pem` o `clave_reserva.pem` ya existen,
 el guion vuelve a emitir el certificado con la misma clave, de modo que los
 resúmenes anclados no cambian: se puede ejecutar de nuevo, por ejemplo con otra
 IP en `EXTRA`. Solo se crea una clave nueva si se retira antes su fichero, y

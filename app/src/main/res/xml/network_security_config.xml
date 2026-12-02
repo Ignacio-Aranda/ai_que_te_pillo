@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Política de red de la aplicación (P3.2). Es la de la variante de publicación.
+<!-- Política de red de la aplicación (P3.2, revisada en P3.3). Es la de la
+     variante de publicación.
 
      La variante de depuración usa app/src/debug/res/xml/network_security_config.xml,
      que repite este fichero y añade el bloque debug-overrides. Cualquier cambio
@@ -15,12 +16,25 @@
         </trust-anchors>
     </base-config>
 
-    <!-- El backend. Hereda las anclas de base-config y además exige que la clave
-         pública del servidor sea una de las dos ancladas. 10.0.2.2 es el
-         anfitrión visto desde el emulador; en producción iría aquí el dominio
-         del servidor. -->
+    <!-- El backend. 10.0.2.2 es el anfitrión visto desde el emulador; en
+         producción iría aquí el dominio del servidor.
+
+         Anclas: las del sistema y la autoridad del laboratorio, que firma el
+         certificado del backend. Esta última es una excepción deliberada en la
+         variante de publicación (P3.3): el artefacto que se entrega para la
+         auditoría tiene que poder conectar con el backend del laboratorio, que
+         no tiene un certificado de una autoridad pública. Queda limitada a este
+         dominio, y el anclaje de abajo se sigue aplicando: fuera de
+         debug-overrides, overridePins vale false por omisión. En producción esta
+         línea desaparece. El almacén del usuario NO está aquí: solo en la
+         variante de depuración. -->
     <domain-config>
         <domain includeSubdomains="false">10.0.2.2</domain>
+
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/cert_laboratorio" />
+        </trust-anchors>
 
         <!-- Resumen SHA-256 de la clave pública (SubjectPublicKeyInfo), en base64,
              tal como lo imprime backend/generar_certificado.sh. No es la huella

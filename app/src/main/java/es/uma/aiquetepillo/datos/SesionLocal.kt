@@ -2,7 +2,6 @@ package es.uma.aiquetepillo.datos
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -150,7 +149,7 @@ class SesionLocal(contexto: Context) {
             _estado.value = Estado.ABIERTA
             true
         } catch (e: Exception) {
-            Log.w("SesionLocal", "No se ha podido cifrar la sesión: ${e.javaClass.simpleName}: ${e.message}")
+            Registro.w("SesionLocal", "No se ha podido cifrar la sesión: ${e.javaClass.simpleName}: ${e.message}")
             runCatching { Cripto.borrarClave() }
             false
         }
@@ -175,7 +174,7 @@ class SesionLocal(contexto: Context) {
             true
         } catch (e: Exception) {
             // Se registra QUE ha fallado y de qué tipo. Nunca el contenido.
-            Log.w("SesionLocal", "No se ha abierto la sesión: ${e.javaClass.simpleName}: ${e.message}")
+            Registro.w("SesionLocal", "No se ha abierto la sesión: ${e.javaClass.simpleName}: ${e.message}")
             if (generateSequence<Throwable>(e) { it.cause }.any { it is AEADBadTagException }) {
                 descartarSesionIrrecuperable()
             }
@@ -200,7 +199,7 @@ class SesionLocal(contexto: Context) {
         try {
             Cripto.borrarClave()
         } catch (e: Exception) {
-            Log.w("SesionLocal", "No se ha podido borrar la clave: ${e.javaClass.simpleName}: ${e.message}")
+            Registro.w("SesionLocal", "No se ha podido borrar la clave: ${e.javaClass.simpleName}: ${e.message}")
         }
         alDescartar()
         _estado.value = Estado.SIN_SESION

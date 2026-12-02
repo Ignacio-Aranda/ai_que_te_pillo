@@ -1,7 +1,7 @@
 package es.uma.aiquetepillo.datos
 
-import android.util.Log
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import es.uma.aiquetepillo.BuildConfig
 import es.uma.aiquetepillo.modelo.*
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -143,6 +143,9 @@ object ClienteRed {
          * un rechazo del anclaje («Pin verification failed») o de la cadena de
          * confianza de un fallo de red, porque la pantalla muestra en todos los
          * casos el mismo mensaje genérico.
+         *
+         * Desde P3.3 el interceptor solo se añade en la variante de depuración:
+         * en la publicada no hay registros (y Registro tampoco escribiría).
          */
         val registro = Interceptor { cadena ->
             val peticion = cadena.request()
@@ -150,10 +153,10 @@ object ClienteRed {
             val respuesta = try {
                 cadena.proceed(peticion)
             } catch (e: IOException) {
-                Log.w("Red", "${peticion.method} $operacion -> ${e.javaClass.simpleName}: ${e.message}")
+                Registro.w("Red", "${peticion.method} $operacion -> ${e.javaClass.simpleName}: ${e.message}")
                 throw e
             }
-            Log.d("Red", "${peticion.method} $operacion -> ${respuesta.code}")
+            Registro.d("Red", "${peticion.method} $operacion -> ${respuesta.code}")
             respuesta
         }
 
@@ -164,11 +167,11 @@ object ClienteRed {
          * certificados de P3.2 no pasa por aquí: lo aplica la plataforma a
          * partir de la configuración de red declarada en el manifiesto.
          */
-        val cliente = OkHttpClient.Builder()
-            .addInterceptor(registro)
+        val constructor = OkHttpClient.Builder()
             // Empezar la partida y comprobar una foto esperan a la IA del servidor
             .readTimeout(60, TimeUnit.SECONDS)
-            .build()
+        if (BuildConfig.DEBUG) constructor.addInterceptor(registro)
+        val cliente = constructor.build()
 
         /*
          * ignoreUnknownKeys = true evita que la aplicación se caiga si el

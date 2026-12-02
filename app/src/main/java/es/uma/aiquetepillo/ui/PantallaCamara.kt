@@ -2,7 +2,6 @@ package es.uma.aiquetepillo.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import es.uma.aiquetepillo.datos.Registro
 
 /**
  * Devuelve una acción que abre la cámara: si falta el permiso CAMERA, lo pide
@@ -174,7 +174,7 @@ fun PantallaCamara(
                                                 guardarFoto(imagen.toBitmap(), imagen.imageInfo.rotationDegrees, fichero)
                                                 true
                                             } catch (e: Exception) {
-                                                Log.w("PantallaCamara", "No se ha guardado la foto: ${e.javaClass.simpleName}: ${e.message}")
+                                                Registro.w("PantallaCamara", "No se ha guardado la foto: ${e.javaClass.simpleName}: ${e.message}")
                                                 false
                                             } finally {
                                                 imagen.close()

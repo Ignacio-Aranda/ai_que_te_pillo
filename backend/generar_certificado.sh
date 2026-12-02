@@ -4,7 +4,7 @@
 #
 #   ca.pem             autoridad de laboratorio. Es el ANCLA DE CONFIANZA:
 #                      este es el fichero que va a la aplicacion, en
-#                      app/src/debug/res/raw/cert_laboratorio.pem
+#                      app/src/main/res/raw/cert_laboratorio.pem
 #   cert.pem           certificado del servidor (hoja) seguido de la CA.
 #                      Es el que sirve el backend.
 #   clave.pem          clave privada del servidor.
@@ -40,7 +40,14 @@ huella() {
 }
 
 # --- 1. La autoridad de laboratorio, solo si no existe ---------------------
-if [ ! -f ca.pem ] || [ ! -f ca-clave.pem ]; then
+# Si esta la autoridad pero no su clave privada (por ejemplo, en la carpeta
+# del backend que se entrega para la auditoria), no se puede emitir nada con
+# ella, y crear otra dejaria inservibles los certificados: se para aqui.
+if [ -f ca.pem ] && [ ! -f ca-clave.pem ]; then
+    echo "Esta ca.pem pero no ca-clave.pem: no se emite nada para no sustituir la autoridad." >&2
+    exit 1
+fi
+if [ ! -f ca.pem ]; then
     cat > .ca.cnf <<EOF
 [req]
 distinguished_name = dn
@@ -103,7 +110,7 @@ echo
 echo "  Nombres validos: $SAN"
 echo
 echo "  Ancla de confianza, va a la aplicacion:"
-echo "      ca.pem  ->  app/src/debug/res/raw/cert_laboratorio.pem"
+echo "      ca.pem  ->  app/src/main/res/raw/cert_laboratorio.pem"
 echo
 echo "  Lo que sirve el backend:"
 echo "      cert.pem (hoja + CA)   clave.pem"

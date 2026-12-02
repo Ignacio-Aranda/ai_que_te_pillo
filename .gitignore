@@ -21,6 +21,8 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+# Firma de publicación (P3.3): el almacén y su contraseña nunca entran en git
+claves.properties
 signing.properties
 google-services.json
 .env
@@ -32,6 +34,6 @@ google-services.json
 # --- Material criptográfico del backend (generar_certificado.sh) ---
 # Las claves privadas no se suben nunca. Los certificados tampoco: sin su clave
 # no sirven, y la autoridad que necesita la aplicación ya está copiada en
-# app/src/debug/res/raw/cert_laboratorio.pem.
+# app/src/main/res/raw/cert_laboratorio.pem.
 backend/**/*.pem
 backend/**/*.srl
