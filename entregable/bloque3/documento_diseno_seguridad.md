@@ -293,4 +293,4 @@ Como la aplicación también escribe en el backend, que el grupo ha ampliado, es
 
 **Lo que la ofuscación no oculta.** El artefacto reducido sigue mostrando la dirección del backend, los esquemas de los enlaces profundos, el modelo de datos completo y los textos de la interfaz (apartado 4.5). La ofuscación encarece el análisis, pero no protege ningún secreto, y la aplicación no contiene ninguno: la clave del proveedor de IA está solo en el servidor.
 
-**Portapapeles y notificaciones.** No aplican: la aplicación no escribe en el portapapeles, ningún texto es seleccionable y no emite notificaciones (apartado 4.4).
+**Portapapeles y notificaciones.** No aplican: la aplicación no escribe en el portapapeles, sus textos no son seleccionables salvo lo que el usuario escribe en los campos de texto, y no emite notificaciones (apartado 4.4).
