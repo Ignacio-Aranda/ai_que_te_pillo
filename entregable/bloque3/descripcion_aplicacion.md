@@ -62,7 +62,7 @@ MainActivity ── comprobación de la firma, FLAG_SECURE
 
 | Componente | Responsabilidad |
 |---|---|
-| `MainActivity` | Única actividad. Comprueba la firma del artefacto, marca la ventana como segura y construye una sola instancia de la sesión y del repositorio por proceso, compartida por la puerta biométrica y el modelo de vista. |
+| `MainActivity` | Única actividad. Comprueba la firma del artefacto, marca la ventana como segura y construye una sola instancia de la sesión y del repositorio por proceso, compartida por la puerta biométrica y el modelo de vista. Es `singleTask`: un enlace profundo abierto con la aplicación en marcha llega a esta misma instancia, que lo guarda hasta que la navegación lo abre. |
 | `PuertaBiometrica` | Pide la huella para guardar la sesión tras el acceso y para desbloquearla en cada apertura, mediante `BiometricPrompt` con un `Cipher` ligado a la autenticación. |
 | `Navegacion` y pantallas | Rutas, argumentos y enlaces profundos. Lo que llega por un enlace se valida antes de usarlo (apartado 4.3 del documento de diseño). Cada pantalla recibe un estado y devuelve eventos; no contiene lógica de negocio. |
 | `VistaModelo` | Lanza las operaciones en corrutinas y publica su resultado como `EstadoUi` (reposo, cargando, éxito o error con su motivo). Sobrevive a las recreaciones de la actividad. |
@@ -108,9 +108,13 @@ Todas las rutas salvo la de salud, el registro y el acceso exigen la cabecera `A
 
 **Aperturas siguientes.** La puerta biométrica detecta la sesión guardada y pide la huella. La autenticación desbloquea la clave del Keystore, que descifra el token y lo deja en memoria; la navegación arranca directamente en la pantalla principal. La sesión permanece desbloqueada mientras dura el proceso, de modo que un enlace profundo abierto con la aplicación en marcha no vuelve a pedir la huella.
 
+**Enlaces profundos.** Un enlace `aiquetepillo://mision/{id}` o `aiquetepillo://unirse/{codigo}` se abre una sola vez y con la sesión iniciada. Si no la hay, espera a que se entre o se cree la cuenta; si está bloqueada, a que se desbloquee con la huella. No se vuelve a abrir al cerrar sesión y entrar de nuevo ni al volver a la aplicación desde recientes.
+
+**Sesión caducada.** El backend guarda las sesiones en memoria, así que al reiniciarse deja de reconocer los tokens. Cuando responde que el token no vale, la aplicación cierra la sesión como el botón «Salir» y vuelve al acceso con el aviso «La sesión ha caducado. Vuelve a entrar.».
+
 **Completar una misión.** El jugador abre la cámara desde la misión activa. CameraX entrega la foto en memoria, la aplicación la cifra y la guarda en el directorio privado, y la muestra en la misión. Al pulsar «ENVIAR FOTO», el repositorio la descifra, la codifica en Base64 y la envía al backend, que consulta al modelo y responde con el veredicto y los puntos. Si la misión se da por cumplida o se salta, la aplicación borra su foto y recarga las misiones para mostrar la nueva.
 
-**Sin conexión.** Si el backend no responde, la lista de misiones se muestra desde la copia local de Room. El resto de operaciones requieren conexión y muestran un mensaje genérico de error con la opción de reintentar.
+**Sin conexión.** Si el backend no responde, la lista de misiones se muestra desde la copia local de Room, que guarda las misiones activas de la última descarga. El resto de operaciones requieren conexión y muestran un mensaje genérico de error con la opción de reintentar.
 
 ## 7. Características técnicas
 
