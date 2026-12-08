@@ -1,9 +1,13 @@
 package es.uma.aiquetepillo
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -12,6 +16,7 @@ import es.uma.aiquetepillo.datos.*
 import es.uma.aiquetepillo.ui.Navegacion
 import es.uma.aiquetepillo.ui.PuertaBiometrica
 import es.uma.aiquetepillo.ui.theme.AiQueTePilloTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
@@ -40,8 +45,19 @@ import java.io.File
  */
 class MainActivity : FragmentActivity() {
 
+    /*
+     * Enlace profundo pendiente de abrir. Lo abre la navegación cuando hay una
+     * sesión iniciada y lo borra al usarlo, para que no se vuelva a abrir al
+     * recomponerse tras la puerta biométrica (por ejemplo, al entrar otra vez
+     * después de cerrar sesión).
+     */
+    private val enlace = MutableStateFlow<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Al recrearse la actividad se conserva el enlace pendiente, no el del intent
+        enlace.value = if (savedInstanceState == null) intent?.data
+            else savedInstanceState.getString(CLAVE_ENLACE)?.let(Uri::parse)
         Resiliencia.comprobar(this)  // P3.3: medida de resiliencia (firma del artefacto)
         // La ventana entera es segura (no aparece en recientes ni admite
         // capturas): casi todas las pantallas muestran fotografías del rostro
@@ -58,10 +74,25 @@ class MainActivity : FragmentActivity() {
             AiQueTePilloTheme {
                 PuertaBiometrica(actividad = this@MainActivity, sesion = sesion) {
                     val vistaModelo: VistaModelo = viewModel(factory = FabricaVistaModelo(repositorio))
-                    Navegacion(vistaModelo)
+                    val enlacePendiente by enlace.collectAsState()
+                    Navegacion(vistaModelo, enlacePendiente, onEnlaceUsado = { enlace.value = null })
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let { enlace.value = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        enlace.value?.let { outState.putString(CLAVE_ENLACE, it.toString()) }
+    }
+
+    private companion object {
+        const val CLAVE_ENLACE = "enlace_pendiente"
     }
 }
 

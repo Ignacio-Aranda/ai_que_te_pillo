@@ -1,5 +1,6 @@
 package es.uma.aiquetepillo.ui
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,9 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.navDeepLink
 import androidx.navigation.NavController
 import es.uma.aiquetepillo.VistaModelo
 import es.uma.aiquetepillo.datos.Registro
@@ -25,7 +26,7 @@ import es.uma.aiquetepillo.modelo.MotivoError
  * y se comprobará que la navegación no es un control de seguridad (sesión 2.5.3).
  */
 @Composable
-fun Navegacion(vistaModelo: VistaModelo) {
+fun Navegacion(vistaModelo: VistaModelo, enlace: Uri? = null, onEnlaceUsado: () -> Unit = {}) {
     val navController = rememberNavController()
     val estadoLogin by vistaModelo.estadoLogin.collectAsState()
     val estadoLista by vistaModelo.estadoLista.collectAsState()
@@ -45,6 +46,22 @@ fun Navegacion(vistaModelo: VistaModelo) {
     // Con una sesión guardada se empieza en la lista. Es también la pantalla a
     // la que se vuelve desde un enlace profundo abierto con la app cerrada.
     val inicio = remember { if (estadoLogin is EstadoUi.Exito) "lista" else "login" }
+    val rutaActual = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    /*
+     * Enlaces profundos aiquetepillo://mision/{id} y aiquetepillo://unirse/{codigo}.
+     * No se declaran como navDeepLink porque la navegación los leería del intent
+     * de la actividad cada vez que se crea, y se crea de nuevo tras la puerta
+     * biométrica: al volver a entrar se abría otra vez un enlace ya usado, quizá
+     * de otro usuario. El enlace llega de MainActivity, se abre una sola vez y,
+     * si no hay sesión, espera a que se entre o se cree la cuenta.
+     */
+    LaunchedEffect(enlace, usuario, rutaActual) {
+        val uri = enlace ?: return@LaunchedEffect
+        if (usuario == null || rutaActual == null || rutaActual == "login" || rutaActual == "registro") return@LaunchedEffect
+        onEnlaceUsado()
+        destinoDeEnlace(uri)?.let { navController.navigate(it) }
+    }
 
     // Si el servidor ya no reconoce la sesión (por ejemplo, porque se ha
     // reiniciado), el modelo de vista la cierra y aquí se vuelve al acceso
@@ -193,13 +210,13 @@ fun Navegacion(vistaModelo: VistaModelo) {
         }
 
         /*
-         * Destino del enlace de invitación. El enlace solo rellena el código:
-         * la pantalla enseña el grupo y no une a nadie hasta que se pulsa UNIRSE.
+         * Destino del enlace de invitación (aiquetepillo://unirse/{codigo}). El
+         * enlace solo rellena el código: la pantalla enseña el grupo y no une a
+         * nadie hasta que se pulsa UNIRSE.
          */
         composable(
             route = "unirse?codigo={codigo}",
-            arguments = listOf(navArgument("codigo") { type = NavType.StringType; defaultValue = "" }),
-            deepLinks = listOf(navDeepLink { uriPattern = "aiquetepillo://unirse/{codigo}" })
+            arguments = listOf(navArgument("codigo") { type = NavType.StringType; defaultValue = "" })
         ) { entrada ->
             PantallaUnirse(
                 codigoInicial = entrada.arguments?.getString("codigo").orEmpty(),
@@ -229,10 +246,10 @@ fun Navegacion(vistaModelo: VistaModelo) {
             )
         }
 
+        // Destino también del enlace aiquetepillo://mision/{id}
         composable(
             route = "mision/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
-            deepLinks = listOf(navDeepLink { uriPattern = "aiquetepillo://mision/{id}" })
+            arguments = listOf(navArgument("id") { type = NavType.IntType })
         ) { entrada ->
             // El id puede llegar de fuera, por el enlace profundo. El tipo entero
             // descarta lo que no es un número; aquí se descarta lo que no puede
@@ -253,6 +270,20 @@ fun Navegacion(vistaModelo: VistaModelo) {
                 onVolver = { navController.popBackStack() }
             )
         }
+    }
+}
+
+/**
+ * La ruta a la que lleva un enlace profundo, o null si no es uno de los nuestros.
+ * Como antes con navDeepLink, el id de una misión tiene que ser un entero.
+ */
+private fun destinoDeEnlace(uri: Uri): String? {
+    if (uri.scheme != "aiquetepillo") return null
+    val valor = uri.pathSegments.singleOrNull() ?: return null
+    return when (uri.host) {
+        "mision" -> valor.toIntOrNull()?.let { "mision/$it" }
+        "unirse" -> "unirse?codigo=${Uri.encode(valor)}"
+        else -> null
     }
 }
 
