@@ -102,6 +102,7 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
         viewModelScope.launch {
             _estadoSelfie.value = EstadoUi.Cargando
             val resultado = repositorio.subirSelfie()
+            if (caducada(resultado)) return@launch
             _estadoSelfie.value = resultado
             if (resultado is EstadoUi.Exito) cargarGrupos()
         }
@@ -135,14 +136,16 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
     fun cargarMisiones() {
         viewModelScope.launch {
             if (_estadoLista.value !is EstadoUi.Exito) _estadoLista.value = EstadoUi.Cargando
-            _estadoLista.value = repositorio.obtenerMisiones()
+            val resultado = repositorio.obtenerMisiones()
+            if (!caducada(resultado)) _estadoLista.value = resultado
         }
     }
 
     fun cargarDetalle(id: Int) {
         viewModelScope.launch {
             _estadoDetalle.value = EstadoUi.Cargando
-            _estadoDetalle.value = repositorio.obtenerMision(id)
+            val resultado = repositorio.obtenerMision(id)
+            if (!caducada(resultado)) _estadoDetalle.value = resultado
         }
     }
 
@@ -150,6 +153,7 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
         viewModelScope.launch {
             if (_estadoGrupos.value !is EstadoUi.Exito) _estadoGrupos.value = EstadoUi.Cargando
             val resultado = repositorio.obtenerGrupos()
+            if (caducada(resultado)) return@launch
             _estadoGrupos.value = resultado
             if (resultado is EstadoUi.Exito) cargarSelfies(resultado.datos)
         }
@@ -169,7 +173,8 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
     fun verInvitacion(codigo: String) {
         viewModelScope.launch {
             _estadoInvitacion.value = EstadoUi.Cargando
-            _estadoInvitacion.value = repositorio.verInvitacion(codigo)
+            val resultado = repositorio.verInvitacion(codigo)
+            if (!caducada(resultado)) _estadoInvitacion.value = resultado
         }
     }
 
@@ -190,6 +195,7 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
         viewModelScope.launch {
             _estadoPartida.value = EstadoUi.Cargando
             val resultado = repositorio.empezarPartida(idGrupo)
+            if (caducada(resultado)) return@launch
             _estadoPartida.value = resultado
             if (resultado is EstadoUi.Exito) {
                 cargarGrupos()
@@ -215,6 +221,7 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
         viewModelScope.launch {
             _estadoMision.value = EstadoUi.Cargando
             val resultado = operacion()
+            if (caducada(resultado)) return@launch
             _estadoMision.value = resultado
             val cambiada = resultado is EstadoUi.Exito && resultado.datos.puntos != 0
             if (cambiada || (resultado as? EstadoUi.Error)?.motivo == MotivoError.MisionNoActiva) {
@@ -230,9 +237,27 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
         viewModelScope.launch {
             _estadoAltaGrupo.value = EstadoUi.Cargando
             val resultado = operacion()
+            if (caducada(resultado)) return@launch
             _estadoAltaGrupo.value = resultado
             if (resultado is EstadoUi.Exito) cargarGrupos()
         }
+    }
+
+    /**
+     * Si el servidor ya no reconoce el token (por ejemplo, porque se ha
+     * reiniciado y ha olvidado las sesiones, o porque no hay sesión), cierra la
+     * sesión como el botón de salir y deja el aviso de sesión caducada, con el
+     * que la navegación vuelve al acceso. Devuelve true si era el caso: el
+     * resultado ya no se muestra, porque las pantallas han vuelto a Reposo.
+     */
+    private fun caducada(resultado: EstadoUi<*>): Boolean {
+        if ((resultado as? EstadoUi.Error)?.motivo != MotivoError.SesionCaducada) return false
+        // Si llegan varias respuestas a la vez, solo la primera cierra la sesión
+        if (_estadoLogin.value is EstadoUi.Exito) {
+            salir()
+            _estadoLogin.value = EstadoUi.Error(MotivoError.SesionCaducada)
+        }
+        return true
     }
 
     /**

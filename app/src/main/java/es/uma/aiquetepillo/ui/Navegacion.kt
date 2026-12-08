@@ -16,6 +16,7 @@ import es.uma.aiquetepillo.VistaModelo
 import es.uma.aiquetepillo.datos.Registro
 import es.uma.aiquetepillo.modelo.EstadoUi
 import es.uma.aiquetepillo.modelo.Grupo
+import es.uma.aiquetepillo.modelo.MotivoError
 
 /**
  * Navegación entre pantallas. ESTÁ TERMINADA: no hace falta tocarla en P2.2.
@@ -44,6 +45,16 @@ fun Navegacion(vistaModelo: VistaModelo) {
     // Con una sesión guardada se empieza en la lista. Es también la pantalla a
     // la que se vuelve desde un enlace profundo abierto con la app cerrada.
     val inicio = remember { if (estadoLogin is EstadoUi.Exito) "lista" else "login" }
+
+    // Si el servidor ya no reconoce la sesión (por ejemplo, porque se ha
+    // reiniciado), el modelo de vista la cierra y aquí se vuelve al acceso
+    LaunchedEffect(estadoLogin) {
+        val caducada = (estadoLogin as? EstadoUi.Error)?.motivo == MotivoError.SesionCaducada
+        val ruta = navController.currentDestination?.route
+        if (caducada && ruta != null && ruta != "login") {
+            navController.navigate("login") { popUpTo(navController.graph.id) { inclusive = true } }
+        }
+    }
 
     NavHost(navController = navController, startDestination = inicio) {
 
