@@ -56,7 +56,7 @@ Mientras la sesión está bloqueada no se compone ninguna pantalla de la aplicac
 |---|---|
 | Se registra una huella nueva | La clave queda invalidada. Al desbloquear, el diálogo no llega a aparecer: se borran la sesión cifrada y la clave y se vuelve a la pantalla de acceso. Se borran también la copia local de las misiones y todas las fotos, porque eran del usuario anterior y quien entre después puede ser otra persona. El siguiente acceso crea una clave nueva |
 | Se retira el bloqueo de pantalla | El sistema destruye la clave y el resultado es el mismo. Mientras el terminal no tenga bloqueo de pantalla y una huella, no se puede crear una clave nueva: la aplicación se niega a continuar después del acceso y pide configurarlos. Se ha preferido este comportamiento a funcionar con la sesión sin cifrar |
-| Falla la apertura por otro motivo | Solo se descarta la sesión ante un fallo definitivo: clave invalidada o inexistente, paquete guardado con base64 no válido o etiqueta de GCM que no coincide tras la autenticación. Ante cualquier otro fallo no se descarta, porque descartarla borraría también las misiones y las fotos: se avisa y se permite reintentar. La pantalla de desbloqueo ofrece además «Cerrar sesión», que descarta la sesión guardada y los datos locales, para que un fallo que se repita, como un paquete con otra forma de malformación, no deje al usuario sin salida |
+| Falla la apertura por otro motivo | Solo se descarta la sesión ante un fallo definitivo: clave invalidada o inexistente, paquete guardado sin el formato esperado (sin separador o con un nonce que no es base64 válido) o etiqueta de GCM que no coincide tras la autenticación. Ante cualquier otro fallo no se descarta, porque descartarla borraría también las misiones y las fotos: se avisa y se permite reintentar. La pantalla de desbloqueo ofrece además «Cerrar sesión», que descarta la sesión guardada y los datos locales, para que un fallo que se repita, como un paquete con otra forma de malformación, no deje al usuario sin salida |
 | Se cancela el diálogo al desbloquear | No se hace ninguna operación. La aplicación permanece en la pantalla de la puerta, sin mostrar datos, y permite reintentar |
 | Se cancela el diálogo al proteger una sesión recién iniciada | La sesión no se escribe en disco: existe solo en memoria y la aplicación permanece en la pantalla «Proteger tu sesión», sin mostrar contenido, hasta que se confirma con la huella. Si se cierra la aplicación, la sesión se pierde y hay que volver a entrar. Se ha decidido no permitir el juego con una sesión que no ha quedado protegida |
 | El cifrado falla pese a una autenticación correcta | Se borra la clave, la sesión sigue pendiente de guardar y se avisa. El siguiente intento crea una clave nueva |
@@ -97,6 +97,17 @@ La tabla refleja el estado al terminar P3.1. Lo relativo al tránsito por HTTP s
 | Selfies y fotos de las misiones | JPEG en claro en `cache/fotos` y en base64 en logcat | Cifrados con AES-256-GCM y una clave que exige el terminal desbloqueado; fuera de logcat | Quien ejecute código como la aplicación con el terminal desbloqueado; Android 8; el tránsito por HTTP |
 | Contraseña | No se guarda; en logcat, en el cuerpo del acceso | Fuera de logcat | Viaja en claro por HTTP |
 | Códigos de invitación y usuarios en las URL | En logcat | Fuera de logcat | Viajan en claro por HTTP |
+| Registros de la aplicación | Contraseña, token, cabecera `Authorization`, URL completas y cuerpos, con las fotos en base64, en logcat | Solo el verbo, el nombre de la operación y el código de respuesta | Qué operaciones hace el usuario y cuándo |
+
+### 2.8 Comprobación
+
+Las tres comprobaciones de P3.1 se han repetido sobre la versión entregada, compilada en su variante de depuración, la única que admite `run-as`, en un emulador con Android 17, tras iniciar sesión con la cuenta `ana` y confirmar con la huella.
+
+| Comprobación | Orden | Resultado |
+|---|---|---|
+| Sesión guardada | `adb shell run-as es.uma.aiquetepillo cat shared_prefs/sesion.xml` | Una única entrada `datos` con el nonce y el texto cifrado en base64, separados por dos puntos (`2Zg6ZRXCi00YiM9J:q47fPFB3…`). El token, el usuario y el nombre no aparecen en claro |
+| Base de datos | `sqlite3 aiquetepillo.db "SELECT * FROM misiones"` sobre una copia de `databases/` extraída con `run-as` | Se lee en claro: `1\|Pilla a Luis bebiendo agua\|Haz una foto a Luis con un vaso de agua en la mano.\|1\|2026-11-04\|ana`. Es el riesgo asumido del apartado 5 |
+| Registros | `adb logcat` durante el acceso y la carga de la pantalla principal | Solo líneas del tipo `POST login -> 200`, `GET grupos -> 200` y `GET misiones -> 200`. No aparecen la contraseña, el token ni la cabecera `Authorization`. En la variante de publicación no se escribe ninguna de estas líneas (apartado 4.4) |
 
 ## 3. Datos en tránsito
 
@@ -145,7 +156,7 @@ El grupo aplicaría anclaje de certificados en la versión de producción. Por e
 | Dominio anclado | `10.0.2.2` en el laboratorio; en producción, el dominio del servidor |
 | Caducidad del anclaje | 30 de junio de 2027, para cubrir el curso y la auditoría del Bloque IV |
 | Responsable del certificado | El responsable del backend (José Ignacio Aranda, según el reparto de trabajo) |
-| Responsable de la publicación | Quien publique cada versión de la aplicación |
+| Responsable de la publicación | Jorge Varea Durán, custodio de la clave de firma (apartado 4.1) |
 
 1. **Antelación.** La versión publicada ancla la clave en uso (A) y la de reserva (B). Pasar de A a B no exige publicar nada: en el laboratorio basta con arrancar el backend con `CERT=cert_reserva.pem CLAVE=clave_reserva.pem`. Por eso B permite reaccionar en minutos si A se ve comprometida, y en ese caso de emergencia el cambio se hace sin esperar. En una rotación planificada, el cambio deja a las versiones instaladas sin reserva, así que se prepara antes una nueva: el día T−45 se emite un nuevo par C, firmado por la misma autoridad sin tocar A ni B (basta con ejecutar el guion en una carpeta fuera del repositorio que solo contenga `ca.pem` y `ca-clave.pem`, y tomar uno de los dos certificados que emite), y se publica una versión que ancla A, B y C y amplía la caducidad. Se cuentan 7 días para la revisión de la tienda, 30 para que la nueva versión alcance al 95 % de los usuarios activos y 8 de margen. El servidor pasa a B en T, cuando se alcanza ese umbral: el umbral no protege el paso a B, que todas las versiones aceptan, sino la reserva que queda después.
 2. **Quién avisa a quién.** En T−45 el responsable del backend abre una incidencia en el repositorio del grupo con el resumen de la clave C, y el responsable de la publicación la cierra indicando el número de versión que la incluye. En T−1 el responsable del backend anuncia el cambio en la misma incidencia, y el de la publicación confirma en ella que se ha alcanzado el umbral. Sin esa confirmación no se cambia la clave.

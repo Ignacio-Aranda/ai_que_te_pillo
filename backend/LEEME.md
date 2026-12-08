@@ -60,7 +60,7 @@ Para cambiar el puerto, la variable `PUERTO` (la aplicación espera el 8443).
 | Entorno | Dirección base |
 |---|---|
 | Emulador de Android | `https://10.0.2.2:8443` |
-| Dispositivo físico en la misma red | `https://<IP_del_ordenador>:8443`, con el certificado emitido para esa IP (`EXTRA=<IP>`) |
+| Dispositivo físico en la misma red | `https://<IP_del_ordenador>:8443`, con el certificado emitido para esa IP (`EXTRA=<IP>`). Exige además recompilar la aplicación con esa dirección en `BASE_URL` y en el dominio de las dos configuraciones de red, y disponer de la clave privada de la autoridad, que no se entrega: el artefacto entregado solo funciona en el emulador |
 | Navegador del ordenador | `https://localhost:8443` |
 
 El emulador tiene su propia interfaz de red: `localhost` dentro del emulador es

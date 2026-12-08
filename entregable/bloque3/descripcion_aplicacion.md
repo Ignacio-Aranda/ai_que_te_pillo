@@ -74,7 +74,7 @@ MainActivity ── comprobación de la firma, FLAG_SECURE
 | `Registro` | Registros de depuración; en la variante de publicación no escribe nada. |
 | `Resiliencia` | Compara el resumen SHA-256 del certificado de firma con el del grupo y registra el resultado. |
 
-**Datos locales.** La aplicación guarda en el dispositivo la sesión (token, usuario y nombre, cifrados), la copia de las misiones en Room (en claro; el documento de diseño justifica esta decisión), el selfie propio hasta que se sube, los selfies de los compañeros de grupo y la foto de la misión activa (cifrados). Las copias de seguridad están desactivadas.
+**Datos locales.** La aplicación guarda en el dispositivo la sesión (token, usuario y nombre, cifrados), la copia de las misiones en Room (en claro; el documento de diseño justifica esta decisión), el selfie propio hasta que se sube, los selfies de los compañeros de grupo y la foto de la misión activa (cifrados). La copia de seguridad en la nube está desactivada con `allowBackup="false"`, y las reglas de extracción excluyen la sesión y la base de datos tanto de la copia en la nube como de la transferencia entre terminales.
 
 **Bibliotecas principales.** Jetpack Compose con Material 3, Navigation Compose, Lifecycle (ViewModel), Room 2.8, Retrofit 2.11 con OkHttp 4.12 y kotlinx.serialization, CameraX 1.4 y AndroidX Biometric 1.1. El inventario completo de dependencias está en el apartado 4.6 del documento de diseño.
 
@@ -121,6 +121,6 @@ Todas las rutas salvo la de salud, el registro y el acceso exigen la cabecera `A
 | Permisos | El proyecto declara `INTERNET` y `CAMERA`; la cámara se solicita en tiempo de ejecución y, si se deniega, la aplicación sigue funcionando sin ella. `androidx.biometric` añade `USE_BIOMETRIC` y `USE_FINGERPRINT` |
 | Componentes exportados | Del proyecto, solo `MainActivity`, con los enlaces profundos `aiquetepillo://mision/{id}` y `aiquetepillo://unirse/{codigo}`. El inventario del manifiesto fusionado está en el apartado 4.2 del documento de diseño |
 | Variante de depuración | Registros activos y confianza adicional en el almacén de certificados del usuario, para inspeccionar el tráfico propio |
-| Variante de publicación | Firmada con la clave del grupo, reducida y ofuscada con R8, sin registros y sin copias de seguridad |
+| Variante de publicación | Firmada con la clave del grupo, reducida y ofuscada con R8, sin registros, con la copia en la nube cerrada y la sesión y la base de datos excluidas de la transferencia entre terminales |
 | Dirección del backend | `https://10.0.2.2:8443/`, el equipo anfitrión visto desde el emulador |
 | Requisitos del dispositivo | PIN de bloqueo y una huella registrada, necesarios para guardar la sesión |
