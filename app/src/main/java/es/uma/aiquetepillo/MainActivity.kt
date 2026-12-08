@@ -49,7 +49,9 @@ class MainActivity : FragmentActivity() {
      * Enlace profundo pendiente de abrir. Lo abre la navegación cuando hay una
      * sesión iniciada y lo borra al usarlo, para que no se vuelva a abrir al
      * recomponerse tras la puerta biométrica (por ejemplo, al entrar otra vez
-     * después de cerrar sesión).
+     * después de cerrar sesión). La actividad es singleTask: un enlace abierto
+     * con la aplicación en marcha llega por onNewIntent a esta misma instancia,
+     * en lugar de crear otra con su propio estado de sesión.
      */
     private val enlace = MutableStateFlow<Uri?>(null)
 
