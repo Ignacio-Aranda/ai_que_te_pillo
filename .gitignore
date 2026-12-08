@@ -28,6 +28,20 @@ google-services.json
 .env
 .env.*
 
+# --- P3.3 (material, gitignore_anadir.txt): variables locales con rutas de cada
+# uno, volcados de la auditoría del artefacto y extracciones de la base de datos ---
+variables.ps1
+variables.sh
+manifiesto.txt
+dependencias.txt
+antes/
+despues/
+recientes_antes.png
+recientes_despues.png
+*.db
+*.db-shm
+*.db-wal
+
 # --- Logs ---
 *.log
 
