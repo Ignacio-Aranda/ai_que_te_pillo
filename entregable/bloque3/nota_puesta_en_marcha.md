@@ -7,7 +7,7 @@ Grupo L · Seguridad en Entornos Móviles, curso 2026/27 · Entrega del Bloque I
 | Dato | Valor |
 |---|---|
 | Fichero | `app-release.apk` (publicación, firmada y reducida) · paquete `es.uma.aiquetepillo` 1.0 · Android 8.0 o posterior |
-| SHA-256 del fichero | `9620e3faf8db902450107548f1914e9e974ef7f0612f34c0277efd0398279a4f` (`shasum -a 256 app-release.apk`; en Windows, `Get-FileHash`, ignorando mayúsculas) |
+| SHA-256 del fichero | `bca6927bbb48820c1c6f6b95617a119d2c9ead1c1c6ab5a3b85bc57964fce33e` (`shasum -a 256 app-release.apk`; en Windows, `Get-FileHash`, ignorando mayúsculas) |
 | SHA-256 del certificado | `ea03064647ffabf68d45acbf65d95b73634ca1c87ac60b18a7c719762f7c7ecb` (`CN=AI que te pillo, OU=Grupo L`; `apksigner verify --print-certs app-release.apk`, en build-tools del SDK) |
 
 ## 1. Backend
