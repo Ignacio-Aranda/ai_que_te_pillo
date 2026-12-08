@@ -206,6 +206,11 @@ class Repositorio(
                 EstadoUi.Exito(respuesta.misiones)
 
             } catch (e: Exception) {
+                // El servidor ha respondido que el token no vale: no es un fallo
+                // de red, y enseñar la copia local escondería que hay que volver a entrar
+                if (e is HttpException && e.code() == 401) {
+                    return@withContext EstadoUi.Error(MotivoError.SesionCaducada)
+                }
                 /*
                  * Si la red falla recurrimos a la copia local. Éste es el
                  * motivo por el que existe la base de datos, y también el
@@ -231,6 +236,9 @@ class Repositorio(
                 ?: return@withContext EstadoUi.Error(MotivoError.SesionCaducada)
             try {
                 EstadoUi.Exito(api.mision("Bearer $token", id))
+            } catch (e: HttpException) {
+                if (e.code() == 401) EstadoUi.Error(MotivoError.SesionCaducada)
+                else EstadoUi.Error(MotivoError.Desconocido)
             } catch (e: IOException) {
                 EstadoUi.Error(MotivoError.SinConexion)
             } catch (e: Exception) {
