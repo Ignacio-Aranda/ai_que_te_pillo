@@ -89,6 +89,9 @@ fun PantallaCamara(
     val captura = remember { ImageCapture.Builder().build() }
     var error by remember { mutableStateOf<String?>(null) }
     var guardando by remember { mutableStateOf(false) }
+    // Hasta que la cámara está abierta no hay con qué disparar (y si no se
+    // abre, por ejemplo porque el dispositivo no tiene cámara frontal, tampoco)
+    var abierta by remember { mutableStateOf(false) }
     val alcance = rememberCoroutineScope()
 
     // La pantalla no da por hecho el permiso: puede haberse retirado desde los ajustes
@@ -139,6 +142,7 @@ fun PantallaCamara(
                                             vistaPrevia,
                                             captura
                                         )
+                                        abierta = true
                                     } catch (e: Exception) {
                                         error = "No se ha podido abrir la cámara."
                                     }
@@ -159,7 +163,7 @@ fun PantallaCamara(
                 }
                 BotonGrande(
                     texto = if (guardando) "GUARDANDO..." else "DISPARAR",
-                    habilitado = concedido && !guardando,
+                    habilitado = concedido && abierta && !guardando,
                     onClick = {
                         guardando = true
                         // En memoria, no en un fichero: así la foto no toca el disco
