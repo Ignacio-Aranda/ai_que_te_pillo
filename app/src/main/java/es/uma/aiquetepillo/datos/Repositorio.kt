@@ -190,8 +190,10 @@ class Repositorio(
             try {
                 val respuesta = api.misiones("Bearer $token")
 
-                // Copia local, marcada con su propietario
-                dao.guardar(
+                // Copia local, marcada con su propietario. Sustituye a la
+                // anterior: así no se quedan las misiones que ya no están activas
+                dao.reemplazarDe(
+                    propietario,
                     respuesta.misiones.map { mision ->
                         MisionEntidad(
                             id = mision.id,

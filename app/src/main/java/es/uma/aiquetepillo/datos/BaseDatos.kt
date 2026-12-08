@@ -57,6 +57,17 @@ interface MisionDao {
     @Query("DELETE FROM misiones WHERE propietario = :propietario")
     suspend fun borrarDe(propietario: String)
 
+    /**
+     * Sustituye las misiones de un propietario por las recibidas, en una sola
+     * transacción: las que ya no le devuelve el servidor (conseguidas o
+     * saltadas) desaparecen de la copia local en lugar de acumularse.
+     */
+    @Transaction
+    suspend fun reemplazarDe(propietario: String, misiones: List<MisionEntidad>) {
+        borrarDe(propietario)
+        guardar(misiones)
+    }
+
     /** Borra todas las filas. Se usa cuando ya no se sabe de quién eran (sesión descartada). */
     @Query("DELETE FROM misiones")
     suspend fun borrarTodas()
