@@ -13,6 +13,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import androidx.navigation.NavController
 import es.uma.aiquetepillo.VistaModelo
+import es.uma.aiquetepillo.datos.Registro
 import es.uma.aiquetepillo.modelo.EstadoUi
 import es.uma.aiquetepillo.modelo.Grupo
 
@@ -222,7 +223,18 @@ fun Navegacion(vistaModelo: VistaModelo) {
             arguments = listOf(navArgument("id") { type = NavType.IntType }),
             deepLinks = listOf(navDeepLink { uriPattern = "aiquetepillo://mision/{id}" })
         ) { entrada ->
-            val id = entrada.arguments?.getInt("id") ?: 0
+            // El id puede llegar de fuera, por el enlace profundo. El tipo entero
+            // descarta lo que no es un número; aquí se descarta lo que no puede
+            // ser el id de una misión (P3.3, paso 4). No se ignora en silencio:
+            // se vuelve a la pantalla anterior sin pedir nada al servidor.
+            val id = entrada.arguments?.getInt("id")?.takeIf { it > 0 }
+            if (id == null) {
+                LaunchedEffect(Unit) {
+                    Registro.d("Navegacion", "Enlace de misión descartado: identificador no válido")
+                    if (!navController.popBackStack()) navController.navigate(inicio)
+                }
+                return@composable
+            }
             PantallaDetalle(
                 id = id,
                 estado = estadoDetalle,
