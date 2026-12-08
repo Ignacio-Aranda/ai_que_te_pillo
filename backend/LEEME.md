@@ -118,7 +118,12 @@ de servidor firmados por ella:
 | `cert.pem`, `clave.pem` | El certificado que sirve el backend (hoja seguida de la autoridad) y su clave | No |
 | `cert_reserva.pem`, `clave_reserva.pem` | El certificado de reserva, firmado por la misma autoridad | No |
 
-Los certificados valen para `api.local`, `localhost`, `127.0.0.1` y `10.0.2.2`.
+Los certificados valen para `api.local`, `localhost`, `127.0.0.1` y `10.0.2.2`,
+y llevan el identificador de la clave de la autoridad que los firma
+(*Authority Key Identifier*). Los clientes estrictos, como Python 3.13 o
+posterior, rechazan un certificado sin él; la aplicación y `curl` lo aceptan. Los
+emitidos antes de añadirlo al guion se actualizan volviendo a ejecutarlo, sin
+cambiar las claves.
 El guion imprime al terminar el resumen SHA-256 de la clave pública de los dos
 certificados, que es lo que la aplicación ancla en su configuración de red.
 

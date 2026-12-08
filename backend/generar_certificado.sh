@@ -82,6 +82,9 @@ basicConstraints = CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
 subjectAltName = $SAN
+# Identifica la clave de la CA que firma. Sin ella, los clientes estrictos
+# (por ejemplo, Python 3.13 o posterior) rechazan el certificado
+authorityKeyIdentifier = keyid,issuer
 EOF
     if [ -f "$2" ]; then
         # Clave existente: se conserva, y con ella el resumen anclado
