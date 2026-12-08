@@ -62,7 +62,7 @@ La aplicación fue **deliberadamente insegura** en el Bloque II: guardaba el tok
 
 ## Compilar y ejecutar
 
-Requisitos: Android Studio con el SDK de la plataforma 37 y un emulador, y [uv](https://docs.astral.sh/uv/) (o Python 3.10 o posterior con `pip install openrouter`) para el backend.
+Requisitos: Android Studio con el SDK de la plataforma 37 y un emulador, y [uv](https://docs.astral.sh/uv/) (o Python 3.10 o posterior con `pip install openrouter==1.3.211`) para el backend.
 
 1. Poner la clave de OpenRouter en `backend/.env`, que está excluido del repositorio:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["openrouter"]
+# dependencies = ["openrouter==1.3.211"]
 # ///
 """
 Backend común de la asignatura Seguridad en Entornos Móviles.
