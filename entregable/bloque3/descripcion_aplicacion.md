@@ -64,9 +64,9 @@ MainActivity ── comprobación de la firma, FLAG_SECURE
 |---|---|
 | `MainActivity` | Única actividad. Comprueba la firma del artefacto, marca la ventana como segura y construye una sola instancia de la sesión y del repositorio por proceso, compartida por la puerta biométrica y el modelo de vista. |
 | `PuertaBiometrica` | Pide la huella para guardar la sesión tras el acceso y para desbloquearla en cada apertura, mediante `BiometricPrompt` con un `Cipher` ligado a la autenticación. |
-| `Navegacion` y pantallas | Rutas, argumentos y enlaces profundos. Cada pantalla recibe un estado y devuelve eventos; no contiene lógica de negocio. |
+| `Navegacion` y pantallas | Rutas, argumentos y enlaces profundos. Lo que llega por un enlace se valida antes de usarlo (apartado 4.3 del documento de diseño). Cada pantalla recibe un estado y devuelve eventos; no contiene lógica de negocio. |
 | `VistaModelo` | Lanza las operaciones en corrutinas y publica su resultado como `EstadoUi` (reposo, cargando, éxito o error con su motivo). Sobrevive a las recreaciones de la actividad. |
-| `Repositorio` | Coordina la red, la base de datos, la sesión y las fotos. Añade el token a cada petición, guarda la copia local de las misiones y recurre a ella si falla la red, y borra los datos locales al cerrar o descartar la sesión. |
+| `Repositorio` | Coordina la red, la base de datos, la sesión y las fotos. Añade el token a cada petición, rechaza sin llamar al servidor los códigos de invitación que no tienen la forma de un código, guarda la copia local de las misiones y recurre a ella si falla la red, y borra los datos locales al cerrar o descartar la sesión. |
 | `ApiServicio`, `ClienteRed` | Interfaz Retrofit con una función por *endpoint* y cliente OkHttp único. La política de red (TLS obligatorio, anclas de confianza y anclaje de claves) se declara en la configuración de seguridad de red, no en el código. |
 | `SesionLocal`, `Cripto` | Mantienen el token en memoria y lo guardan en `SharedPreferences` cifrado con AES-GCM y una clave del Android Keystore que exige autenticación biométrica en cada uso. |
 | `AlmacenFotos`, `CifradoFotos` | Guardan selfies y fotos de misiones en el directorio privado, cifradas con AES-GCM y una segunda clave del Keystore, utilizable solo con el terminal desbloqueado. |

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.uma.aiquetepillo.Foto
+import es.uma.aiquetepillo.datos.codigoDeInvitacion
 import es.uma.aiquetepillo.modelo.*
 import es.uma.aiquetepillo.ui.juego.*
 import es.uma.aiquetepillo.ui.theme.*
@@ -333,7 +334,9 @@ fun PantallaUnirse(
     onUnirse: (String) -> Unit,
     onVolver: () -> Unit
 ) {
-    var codigo by remember { mutableStateOf(codigoInicial.uppercase()) }
+    // Del enlace solo se copia al campo lo que tiene forma de código. Lo demás
+    // no se muestra, y la búsqueda lo rechaza sin llegar al servidor (P3.3).
+    var codigo by remember { mutableStateOf(codigoDeInvitacion(codigoInicial).orEmpty()) }
     LaunchedEffect(codigoInicial) { if (codigoInicial.isNotBlank()) onBuscar(codigoInicial) }
 
     // Solo cuenta la vista previa del código que hay escrito ahora
@@ -343,7 +346,7 @@ fun PantallaUnirse(
 
     PantallaConCabecera("UNIRSE", onVolver) {
         TarjetaJuego(Modifier.fillMaxWidth()) {
-            CampoJuego(codigo, { codigo = it.uppercase().take(6) }, "Código de invitación")
+            CampoJuego(codigo, { codigo = it.filter { c -> c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' }.uppercase().take(6) }, "Código de invitación")
         }
         Spacer(Modifier.height(20.dp))
 
@@ -351,7 +354,7 @@ fun PantallaUnirse(
             BotonGrande(
                 texto = if (ocupado) "BUSCANDO..." else "BUSCAR",
                 onClick = { onBuscar(codigo.trim()) },
-                habilitado = codigo.trim().length == 6 && !ocupado
+                habilitado = codigoDeInvitacion(codigo) != null && !ocupado
             )
         } else {
             TarjetaJuego(Modifier.fillMaxWidth(), fondo = MoradoOscuro) {

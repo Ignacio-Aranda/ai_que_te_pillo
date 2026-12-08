@@ -35,7 +35,7 @@ Sin las variables `CERT` y `CLAVE` arranca en HTTP sin cifrar en el 8080
 
 Con Python y pip, con las mismas variables para el modo TLS:
 
-    pip install openrouter
+    pip install openrouter==1.3.211
     PUERTO=8443 CERT=cert.pem CLAVE=clave.pem python3 servidor.py      # Linux y macOS
     $env:PUERTO=8443; $env:CERT="cert.pem"; $env:CLAVE="clave.pem"; py servidor.py   # Windows
 

@@ -26,6 +26,22 @@ import java.io.IOException
 /** Formato de usuario del backend. Se comprueba porque el usuario acaba en un nombre de fichero. */
 private val USUARIO_VALIDO = Regex("[a-z0-9_]{3,20}")
 
+/** Forma de un código de invitación: seis letras o cifras, solo ASCII. */
+private val CODIGO_VALIDO = Regex("[A-Za-z0-9]{6}")
+
+/**
+ * El código de invitación normalizado (sin espacios y en mayúsculas), o null
+ * si no tiene la forma de un código. Lo que llega por el enlace
+ * aiquetepillo://unirse/{codigo} lo escribe quien construye el enlace, así que
+ * no se usa sin comprobarlo (P3.3, paso 4).
+ *
+ * Se comprueba antes de pasar a mayúsculas: uppercase() convierte algunas
+ * letras que no son ASCII en letras que sí lo son (la «ı» turca en «I»), y
+ * un código así pasaría por válido sin serlo.
+ */
+fun codigoDeInvitacion(texto: String): String? =
+    texto.trim().takeIf { CODIGO_VALIDO.matches(it) }?.uppercase()
+
 class Repositorio(
     private val api: ApiServicio,
     private val sesion: SesionLocal,
@@ -230,13 +246,26 @@ class Repositorio(
         conToken { token -> api.crearGrupo(token, PeticionGrupo(nombre, contexto)) }
 
     /** El grupo al que lleva un código, para confirmar antes de unirse. */
-    suspend fun verInvitacion(codigo: String): EstadoUi<Grupo> =
-        conToken(si404 = MotivoError.CodigoNoValido) { token -> api.invitacion(token, codigo.trim().uppercase()) }
+    suspend fun verInvitacion(codigo: String): EstadoUi<Grupo> {
+        val valido = codigoDeInvitacion(codigo) ?: return codigoDescartado()
+        return conToken(si404 = MotivoError.CodigoNoValido) { token -> api.invitacion(token, valido) }
+    }
 
-    suspend fun unirse(codigo: String): EstadoUi<Grupo> =
-        conToken(si404 = MotivoError.CodigoNoValido) { token ->
-            api.unirse(token, PeticionUnirse(codigo.trim().uppercase()))
+    suspend fun unirse(codigo: String): EstadoUi<Grupo> {
+        val valido = codigoDeInvitacion(codigo) ?: return codigoDescartado()
+        return conToken(si404 = MotivoError.CodigoNoValido) { token ->
+            api.unirse(token, PeticionUnirse(valido))
         }
+    }
+
+    /**
+     * Un código sin la forma esperada no llega al servidor. Se responde igual
+     * que a uno que no existe, para no distinguir entre los dos casos.
+     */
+    private fun codigoDescartado(): EstadoUi<Grupo> {
+        Registro.d("Repositorio", "Código de invitación descartado: no tiene la forma de un código")
+        return EstadoUi.Error(MotivoError.CodigoNoValido)
+    }
 
     /** Empieza la partida: el servidor pide a la IA una misión para cada jugador. */
     suspend fun empezarPartida(idGrupo: Int): EstadoUi<Grupo> =
