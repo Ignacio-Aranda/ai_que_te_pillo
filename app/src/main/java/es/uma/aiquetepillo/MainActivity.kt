@@ -57,9 +57,14 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Al recrearse la actividad se conserva el enlace pendiente, no el del intent
-        enlace.value = if (savedInstanceState == null) intent?.data
-            else savedInstanceState.getString(CLAVE_ENLACE)?.let(Uri::parse)
+        // Al recrearse la actividad se conserva el enlace pendiente, no el del
+        // intent; y al volver desde recientes el intent es el original, ya usado
+        val desdeRecientes = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        enlace.value = when {
+            savedInstanceState != null -> savedInstanceState.getString(CLAVE_ENLACE)?.let(Uri::parse)
+            desdeRecientes -> null
+            else -> intent?.data
+        }
         Resiliencia.comprobar(this)  // P3.3: medida de resiliencia (firma del artefacto)
         // La ventana entera es segura (no aparece en recientes ni admite
         // capturas): casi todas las pantallas muestran fotografías del rostro
