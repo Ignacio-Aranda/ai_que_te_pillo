@@ -1,0 +1,617 @@
+/* ==========================================================================
+   ESTILO DE LA APLICACIÓN, TRAÍDO A LA PRESENTACIÓN
+   Misma paleta que ui/theme/Color.kt, la misma fuente (Lilita One) y las
+   mismas piezas que ui/juego/Componentes.kt: texto con contorno, botones con
+   labio, pastillas, tarjetas con borde de tinta y medallones.
+   El escenario mide 1920×1080 y se escala entero a la ventana.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Lilita One';
+  src: url('./assets/fuentes/lilita_one.ttf') format('truetype');
+  font-display: block;
+}
+
+:root {
+  --morado-claro: #8e7ee6;
+  --morado-fondo: #7564d6;
+  --morado-panel: #5e4dbe;
+  --morado-oscuro: #4a3b9e;
+  --tinta: #261a57;
+  --amarillo: #ffc93c;
+  --naranja: #f79a2e;
+  --verde: #6bd85a;
+  --verde-oscuro: #2f8f2a;
+  --rojo: #e5484d;
+  --rojo-oscuro: #a8323a;
+  --lavanda-clara: #ece8ff;
+  --lavanda: #c3b8f7;
+  --lavanda-media: #a295ee;
+  --juego: 'Lilita One', 'Nunito', system-ui, sans-serif;
+  --texto: 'Nunito', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'DejaVu Sans Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #raiz {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1442;
+}
+
+body {
+  font-family: var(--juego);
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; }
+
+/* --------------------------------------------------------------------------
+   Ventana y escenario
+   -------------------------------------------------------------------------- */
+
+.ventana { position: fixed; inset: 0; overflow: hidden; background: #1c1442; }
+
+.escenario {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: center center;
+  border-radius: 2px;
+}
+
+.capa { position: absolute; inset: 0; }
+
+/* --------------------------------------------------------------------------
+   Fondo morado con estrellas (FondoJuego)
+   -------------------------------------------------------------------------- */
+
+.fondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--morado-claro), var(--morado-fondo));
+}
+
+.fondo-estrellas {
+  position: absolute;
+  inset: -240px;
+  background-size: 230px 230px;
+  animation: deriva 46s linear infinite;
+  will-change: transform;
+}
+
+@keyframes deriva { to { transform: translate(230px, 230px); } }
+
+.fondo-vineta {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(38, 26, 87, 0.35) 100%);
+  pointer-events: none;
+}
+
+/* Rayos giratorios de las pantallas de recompensa */
+.rayos {
+  position: absolute;
+  width: 2800px;
+  height: 2800px;
+  left: 50%;
+  top: 50%;
+  margin: -1400px 0 0 -1400px;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.13) 0deg 9deg, rgba(255, 255, 255, 0) 9deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 25%, transparent 55%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 25%, transparent 55%);
+  animation: girar 60s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------------------
+   Texto con contorno (TextoJuego)
+   -------------------------------------------------------------------------- */
+
+.tj {
+  position: relative;
+  display: inline-block;
+  font-family: var(--juego);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+}
+
+.tj-borde {
+  position: absolute;
+  inset: 0;
+  color: var(--tinta);
+  -webkit-text-stroke: var(--g) var(--tinta);
+  filter: drop-shadow(0 var(--s) 0 var(--tinta));
+  pointer-events: none;
+}
+
+.tj-borde * { color: var(--tinta) !important; }
+
+.tj-relleno { position: relative; }
+
+.amarillo { color: var(--amarillo); }
+.verde { color: var(--verde); }
+.rojo { color: var(--rojo); }
+.naranja { color: var(--naranja); }
+.lavanda { color: var(--lavanda); }
+
+/* --------------------------------------------------------------------------
+   Botón grande con labio (BotonGrande)
+   -------------------------------------------------------------------------- */
+
+.boton {
+  position: relative;
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.boton-labio,
+.boton-cara {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--h);
+  border-radius: var(--r);
+}
+
+.boton-labio { top: var(--l); background: var(--tinta); }
+
+.boton-cara {
+  top: 0;
+  background: linear-gradient(var(--c1), var(--c2));
+  border: var(--b) solid var(--tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.08s ease-out;
+}
+
+.boton:active .boton-cara,
+.boton.hundido .boton-cara { transform: translateY(calc(var(--l) * 0.8)); }
+
+.boton-brillo {
+  position: absolute;
+  top: calc(var(--h) * 0.07);
+  left: 7%;
+  right: 7%;
+  height: calc(var(--h) * 0.17);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.boton.apagado { opacity: 0.55; cursor: default; }
+
+.latido { animation: latido 1.4s ease-in-out infinite; }
+
+@keyframes latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* --------------------------------------------------------------------------
+   Pastilla de marcador (Pastilla) y botón redondo
+   -------------------------------------------------------------------------- */
+
+.pastilla {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--t) * 2.5);
+  flex: none;
+}
+
+.pastilla-cuerpo {
+  margin-left: calc(var(--t) * 0.95);
+  height: calc(var(--t) * 2);
+  border-radius: 999px;
+  background: rgba(38, 26, 87, 0.45);
+  padding: 0 calc(var(--t) * 0.8) 0 calc(var(--t) * 1.55);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.pastilla.solida .pastilla-cuerpo {
+  background: var(--tinta);
+}
+
+.pastilla-icono {
+  position: absolute;
+  left: 0;
+  font-size: calc(var(--t) * 1.75);
+  line-height: 1;
+  font-family: system-ui, 'Noto Color Emoji', sans-serif;
+  filter: drop-shadow(0 calc(var(--t) * 0.1) 0 rgba(38, 26, 87, 0.55));
+}
+
+.redondo {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(38, 26, 87, 0.45);
+  font-family: system-ui, 'Noto Color Emoji', sans-serif;
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   Tarjeta, medallón, aviso y chips
+   -------------------------------------------------------------------------- */
+
+.tarjeta {
+  position: relative;
+  border: 6px solid var(--tinta);
+  border-radius: 44px;
+  background: var(--morado-panel);
+  padding: 30px 34px;
+  box-shadow: 0 10px 0 rgba(38, 26, 87, 0.55);
+}
+
+.tarjeta.fina { border-width: 5px; border-radius: 32px; padding: 22px 26px; box-shadow: 0 7px 0 rgba(38, 26, 87, 0.55); }
+
+.medallon {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: solid var(--tinta);
+  box-shadow: 0 6px 0 var(--tinta);
+  line-height: 1;
+  font-family: system-ui, 'Noto Color Emoji', sans-serif;
+  flex: none;
+  overflow: hidden;
+}
+
+.medallon.letra { font-family: var(--juego); }
+
+.aviso {
+  border: 5px solid var(--tinta);
+  border-radius: 28px;
+  background: var(--rojo);
+  padding: 16px 26px;
+  font-family: var(--texto);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 7px 0 rgba(38, 26, 87, 0.55);
+}
+
+.cod {
+  font-variant-ligatures: none;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.82em;
+  background: rgba(38, 26, 87, 0.55);
+  color: var(--lavanda-clara);
+  padding: 0.06em 0.38em;
+  border-radius: 0.3em;
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--juego);
+  font-size: 26px;
+  padding: 6px 18px 7px;
+  border-radius: 999px;
+  border: 4px solid var(--tinta);
+  background: var(--lavanda);
+  color: var(--tinta);
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.texto {
+  font-family: var(--texto);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.32;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.texto b, .texto strong { font-weight: 900; color: #fff; }
+.texto.peq { font-size: 25px; }
+.texto.gde { font-size: 36px; }
+.texto.lav { color: var(--lavanda-clara); }
+
+.emoji { font-family: system-ui, 'Noto Color Emoji', sans-serif; font-style: normal; }
+
+/* --------------------------------------------------------------------------
+   Lámina: título, subtítulo y cuerpo
+   -------------------------------------------------------------------------- */
+
+.lamina {
+  position: absolute;
+  left: 76px;
+  right: 76px;
+  top: 112px;
+  bottom: 122px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lamina-cabecera { flex: none; margin-bottom: 26px; }
+
+.lamina-sub {
+  margin: 8px 0 0;
+  font-family: var(--texto);
+  font-weight: 800;
+  font-size: 32px;
+  color: var(--lavanda-clara);
+  opacity: 0.95;
+}
+
+.lamina-cuerpo { position: relative; flex: 1; min-height: 0; }
+
+.fila { display: flex; gap: 28px; }
+.col { display: flex; flex-direction: column; gap: 22px; }
+.centro { align-items: center; justify-content: center; }
+
+/* --------------------------------------------------------------------------
+   HUD: marcadores de arriba y pestañas de abajo (BarraInferior)
+   -------------------------------------------------------------------------- */
+
+.hud-arriba {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  top: 14px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.xp {
+  position: relative;
+  flex: 1;
+  height: 30px;
+  margin: 0 18px;
+  border-radius: 999px;
+  border: 5px solid var(--tinta);
+  background: rgba(38, 26, 87, 0.45);
+  overflow: hidden;
+}
+
+.xp-relleno {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(var(--amarillo), var(--naranja));
+  border-right: 4px solid var(--tinta);
+}
+
+.xp-relleno::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 3px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.pestanas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 108px;
+  display: flex;
+  align-items: flex-end;
+  z-index: 20;
+}
+
+.pestana {
+  position: relative;
+  height: 80%;
+  flex: 1 1 0;
+  border-radius: 40px 40px 0 0;
+  background: rgba(38, 26, 87, 0.6);
+  padding: 4px 4px 0;
+  cursor: pointer;
+  transition: flex-grow 0.35s cubic-bezier(.3, 1.4, .5, 1), height 0.35s cubic-bezier(.3, 1.4, .5, 1);
+}
+
+.pestana.activa { height: 100%; flex-grow: 1.45; }
+
+.pestana-cara {
+  position: relative;
+  height: 100%;
+  border-radius: 36px 36px 0 0;
+  background: linear-gradient(var(--lavanda), var(--lavanda-media));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.pestana.activa .pestana-cara { background: linear-gradient(var(--lavanda-clara), var(--lavanda)); }
+
+.pestana-cara::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 15%;
+  right: 15%;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.pestana-icono { font-size: 50px; line-height: 1; }
+.pestana.activa .pestana-icono { font-size: 58px; }
+
+/* --------------------------------------------------------------------------
+   Código y terminal
+   -------------------------------------------------------------------------- */
+
+.codigo {
+  font-variant-ligatures: none;
+  font-family: var(--mono);
+  font-size: 25px;
+  line-height: 1.5;
+  background: #1f1550;
+  border: 6px solid var(--tinta);
+  border-radius: 32px;
+  padding: 22px 0;
+  box-shadow: 0 10px 0 rgba(38, 26, 87, 0.55);
+  overflow: hidden;
+}
+
+.codigo-titulo {
+  font-family: var(--mono);
+  font-size: 21px;
+  color: var(--lavanda-media);
+  padding: 0 28px 12px;
+  border-bottom: 3px dashed rgba(195, 184, 247, 0.18);
+  margin-bottom: 10px;
+}
+
+.codigo-linea {
+  position: relative;
+  padding: 0 28px;
+  white-space: pre;
+  color: #e9e5ff;
+}
+
+.codigo-linea.resaltada::before {
+  content: '';
+  position: absolute;
+  inset: 0 10px;
+  border-radius: 10px;
+  background: rgba(255, 201, 60, 0.17);
+  border-left: 6px solid var(--amarillo);
+}
+
+.codigo-linea > span { position: relative; }
+
+.x-etiqueta { color: #b7a8ff; }
+.x-atributo { color: var(--amarillo); }
+.x-cadena { color: var(--verde); }
+.x-comentario { color: #8c80c8; font-style: italic; }
+
+.terminal {
+  font-variant-ligatures: none;
+  background: #170f3d;
+  border: 6px solid var(--tinta);
+  border-radius: 32px;
+  box-shadow: 0 10px 0 rgba(38, 26, 87, 0.55);
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 26px;
+  line-height: 1.45;
+}
+
+.terminal-barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--tinta);
+  font-size: 20px;
+  color: var(--lavanda-media);
+}
+
+.terminal-barra i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.terminal-cuerpo { padding: 20px 28px 26px; }
+
+.t-orden { color: #fff; white-space: pre-wrap; word-break: break-all; }
+.t-orden .t-prompt { color: var(--verde); }
+.t-salida { color: #c9c0ff; white-space: pre-wrap; word-break: break-all; }
+.t-bloque + .t-bloque { margin-top: 18px; }
+
+.cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: var(--amarillo);
+  animation: parpadeo 0.9s steps(1) infinite;
+  margin-left: 2px;
+}
+
+@keyframes parpadeo { 50% { opacity: 0; } }
+
+/* --------------------------------------------------------------------------
+   Varios
+   -------------------------------------------------------------------------- */
+
+.flecha {
+  font-family: var(--juego);
+  color: var(--amarillo);
+  -webkit-text-stroke: 3px var(--tinta);
+  font-size: 56px;
+  line-height: 1;
+}
+
+.ayuda {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  font-family: var(--texto);
+  font-weight: 800;
+  font-size: 22px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: rgba(38, 26, 87, 0.75);
+  color: var(--lavanda-clara);
+  z-index: 40;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.notas-panel {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 128px;
+  max-height: 360px;
+  overflow: auto;
+  z-index: 50;
+  background: rgba(23, 15, 61, 0.94);
+  border: 5px solid var(--amarillo);
+  border-radius: 28px;
+  padding: 22px 30px;
+  font-family: var(--texto);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.destello {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.lienzo-3d { position: absolute; }
+.lienzo-3d canvas { outline: none; }
